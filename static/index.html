@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111318">
+  <title>MNA Studio | مبتکران نیک افزار</title>
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">M<span>N</span>A</div>
+      <div><div class="brand-name">MNA <b>Studio</b></div><div class="brand-sub">مبتکران نیک افزار</div></div>
+      <button class="icon-btn mobile-close" id="closeNav" aria-label="Close menu">×</button>
+    </div>
+    <button class="workspace-switch" id="workspaceSwitch"><span class="workspace-dot"></span><span><b>Local workspace</b><small id="workspacePath">Loading workspace…</small></span><span class="chevron">⌄</span></button>
+    <div class="nav-label">WORKSPACE</div>
+    <nav class="nav">
+      <button class="nav-item active" data-view="overview"><span class="nav-icon">◫</span>Overview</button>
+      <button class="nav-item" data-view="agent"><span class="nav-icon">✳</span>Agent workspace <span class="nav-chip">AI</span></button>
+      <button class="nav-item" data-view="models"><span class="nav-icon">◈</span>Models & Runtime</button>
+      <button class="nav-item" data-view="mcp"><span class="nav-icon">⌘</span>Tools & MCP</button>
+      <button class="nav-item" data-view="files"><span class="nav-icon">▤</span>Files</button>
+    </nav>
+    <div class="nav-label nav-label-spaced">CONFIGURATION</div>
+    <nav class="nav">
+      <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span>Settings</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="connection-row"><span class="pulse" id="apiPulse"></span><span id="apiState">Connecting to local core…</span></div>
+      <div class="sidebar-company">A product by <b>شرکت مبتکران نیک افزار</b></div>
+      <div class="version">MNA Studio <span>v0.1.0 · Local-first</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="top-left"><button class="icon-btn menu-toggle" id="openNav" aria-label="Open menu">☰</button><div class="breadcrumbs"><span>MNA Studio</span><i>/</i><b id="crumb">Overview</b></div></div>
+      <div class="top-actions">
+        <div class="runtime-pill" id="runtimePill"><span class="runtime-dot"></span><span id="runtimeLabel">No model connected</span></div>
+        <button class="avatar" title="Local instance">F</button>
+      </div>
+    </header>
+
+    <section id="view-overview" class="view active">
+      <div class="page-heading">
+        <div><div class="eyebrow">LOCAL AI CONTROL CENTER</div><h1>Your models. Your tools. <em>Your machine.</em></h1><p>One local-first workspace for model runtime, agent workflows, and MCP integrations.</p></div>
+        <button class="btn btn-primary" data-go="agent"><span>✳</span> Open agent workspace</button>
+      </div>
+      <div class="stat-grid">
+        <article class="stat-card"><div class="stat-top"><span>MODEL RUNTIME</span><span class="stat-icon violet">◈</span></div><div class="stat-value" id="dashRuntime">Offline</div><div class="stat-foot" id="dashModel">No active model detected</div></article>
+        <article class="stat-card"><div class="stat-top"><span>CONNECTED TOOLS</span><span class="stat-icon cyan">⌘</span></div><div class="stat-value" id="dashTools">0 <small>tools</small></div><div class="stat-foot" id="dashServers">No MCP servers connected</div></article>
+        <article class="stat-card"><div class="stat-top"><span>AVAILABLE MEMORY</span><span class="stat-icon green">▦</span></div><div class="stat-value" id="dashMemory">—</div><div class="stat-foot" id="dashCpu">System resources</div></article>
+      </div>
+      <div class="section-head"><div><h2>Get started</h2><p>Configure your local AI stack in a few steps.</p></div><span class="muted-tag">SETUP CHECKLIST</span></div>
+      <div class="setup-grid">
+        <button class="setup-card" data-go="models"><span class="setup-number">01</span><span class="setup-icon violet-bg">◈</span><span class="setup-copy"><b>Load a local model</b><small>Scan GGUF folders, tune context, threads, GPU layers and runtime flags.</small><span class="setup-link">Configure runtime <b>↗</b></span></span></button>
+        <button class="setup-card" data-go="mcp"><span class="setup-number">02</span><span class="setup-icon cyan-bg">⌘</span><span class="setup-copy"><b>Connect your tools</b><small>Register MCP servers, discover tools and control execution permissions.</small><span class="setup-link">Manage MCP servers <b>↗</b></span></span></button>
+        <button class="setup-card" data-go="agent"><span class="setup-number">03</span><span class="setup-icon green-bg">✳</span><span class="setup-copy"><b>Run an agent session</b><small>Work with files and tools through an approval-aware agent loop.</small><span class="setup-link">Start a session <b>↗</b></span></span></button>
+      </div>
+      <div class="section-head lower"><div><h2>System overview</h2><p>Live information from this machine.</p></div><button class="btn btn-quiet" id="refreshAll">↻ Refresh</button></div>
+      <div class="system-panel"><div class="system-row"><span>Operating system</span><b id="sysPlatform">—</b></div><div class="system-row"><span>Processor</span><b id="sysCpu">—</b></div><div class="system-row"><span>Workspace root</span><b id="sysWorkspace">—</b></div><div class="system-row"><span>Local control plane</span><b class="green-text">127.0.0.1 · Private by default</b></div></div>
+    </section>
+
+    <section id="view-agent" class="view">
+      <div class="page-heading compact"><div><div class="eyebrow">AGENTIC WORKSPACE</div><h1>Build with your local agent.</h1><p>Chat, inspect tool requests, and approve actions before they run.</p></div><button class="btn btn-primary" id="newSession">＋ New session</button></div>
+      <div class="agent-layout">
+        <aside class="session-sidebar"><div class="panel-title">SESSIONS <span id="sessionCount">0</span></div><div id="sessionList" class="session-list"></div><div class="session-note">Sessions and message history are stored locally on this machine.</div></aside>
+        <div class="chat-panel">
+          <div class="chat-head"><div><b id="chatTitle">New session</b><small id="chatSubtitle">Local agent · Approval-aware tools</small></div><span class="privacy-badge"><i></i> LOCAL SESSION</span></div>
+          <div class="messages" id="messages"><div class="empty-chat"><div class="empty-orb">✳</div><h2>What are we building today?</h2><p>Ask your model to inspect a codebase, plan a change, or use a connected MCP tool.</p><div class="suggestions"><button data-prompt="Inspect the current workspace and summarize its structure.">Inspect workspace</button><button data-prompt="Explain which MCP tools are currently connected.">Review connected tools</button><button data-prompt="Help me plan a reliable local agent workflow.">Plan an agent workflow</button></div></div></div>
+          <div class="composer-wrap"><div class="composer-tools"><span class="context-pill">◈ <span id="chatModel">No model</span></span><span class="context-pill">⌘ <span id="chatToolCount">0 tools</span></span><span class="composer-hint">Enter to send · Shift + Enter for new line</span></div><form id="chatForm" class="composer"><textarea id="chatInput" rows="2" placeholder="Message your local agent…" required></textarea><button type="submit" id="sendBtn" class="send-btn">↑</button></form><div class="composer-foot">MNA Studio can make changes through tools. Review and approve each non-read-only action.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-models" class="view">
+      <div class="page-heading"><div><div class="eyebrow">MODEL CONTROL</div><h1>Models & Runtime</h1><p>Discover local GGUF models and configure the inference engine.</p></div><span class="status-tag" id="modelStatusTag">RUNTIME OFFLINE</span></div>
+      <div class="two-col">
+        <div class="content-card"><div class="card-heading"><div><h2>Model library</h2><p>Scan a folder. Sharded GGUF files are grouped as one model.</p></div><span class="card-icon violet">◈</span></div>
+          <div class="field"><label>MODEL DIRECTORY</label><div class="inline-field"><input id="scanRoot" value="D:\AI Model" placeholder="D:\AI Model"><button class="btn btn-secondary" id="scanModels">Scan</button></div></div>
+          <div id="modelList" class="model-list"><div class="empty-state">Scan a directory to discover local models.</div></div>
+        </div>
+        <div class="content-card"><div class="card-heading"><div><h2>Runtime settings</h2><p>llama.cpp server · local inference</p></div><span class="status-tag" id="runtimeHealth">NOT LOADED</span></div>
+          <div class="field"><label>LLAMA SERVER EXECUTABLE</label><input id="llamaPath" placeholder="Path to llama-server.exe"></div>
+          <div class="field-grid">
+            <div class="field"><label>CONTEXT SIZE</label><input id="ctxSize" type="number" min="2048" step="1024" value="32768"></div>
+            <div class="field"><label>PARALLEL SLOTS</label><input id="parallel" type="number" min="1" max="8" value="1"></div>
+            <div class="field"><label>GPU LAYERS</label><input id="gpuLayers" type="number" min="0" value="0"></div>
+            <div class="field"><label>CPU THREADS</label><input id="threads" type="number" min="1" value="8"></div>
+            <div class="field"><label>BATCH SIZE</label><input id="batchSize" type="number" min="32" value="512"></div>
+            <div class="field"><label>UBATCH SIZE</label><input id="ubatchSize" type="number" min="32" value="128"></div>
+          </div>
+          <div class="toggle-row"><span><b>CPU MoE</b><small>Keep MoE expert layers on CPU.</small></span><input id="cpuMoe" type="checkbox"></div>
+          <div class="toggle-row"><span><b>Lazy loading</b><small>Use mmap/lazy model loading where supported.</small></span><input id="lazyMode" type="checkbox" checked></div>
+          <div class="field-grid"><div class="field"><label>MOE CACHE (MiB)</label><input id="moeCache" type="number" min="0" value="512"></div><div class="field"><label>FLASH ATTENTION</label><select id="flashAttention"><option>auto</option><option>on</option><option>off</option></select></div></div>
+          <div class="runtime-actions"><button class="btn btn-primary" id="loadModel" disabled>▶ Load selected model</button><button class="btn btn-danger-quiet" id="unloadModel">Stop runtime</button></div>
+          <div class="subtle-note">Model load can take time and uses system memory. SSD-backed mmap is not the same as guaranteed GPU/SSD offload; actual placement depends on llama.cpp and the selected backend.</div>
+        </div>
+      </div>
+      <div class="content-card external-card"><div class="card-heading"><div><h2>Connect an existing local API</h2><p>Use LM Studio, Ollama or another OpenAI-compatible server already running on this machine.</p></div></div><div class="inline-field"><input id="externalUrl" value="http://127.0.0.1:1234/v1" placeholder="http://127.0.0.1:1234/v1"><input id="externalModel" value="local-model" placeholder="Model identifier"><input id="externalKey" type="password" placeholder="Optional API key"><button id="connectRuntime" class="btn btn-secondary">Connect endpoint</button></div></div>
+    </section>
+
+    <section id="view-mcp" class="view">
+      <div class="page-heading"><div><div class="eyebrow">EXTENSIBILITY & PERMISSIONS</div><h1>Tools & MCP</h1><p>Connect agent tools through Model Context Protocol and manage their execution boundaries.</p></div><button class="btn btn-secondary" id="importMcp">Import config</button></div>
+      <div class="mcp-layout"><div class="content-card"><div class="card-heading"><div><h2>Connected servers</h2><p>Each server runs as a separate local process or remote stdio bridge.</p></div><span class="count-badge" id="mcpCount">0</span></div><div id="mcpList" class="mcp-list"><div class="empty-state">No MCP servers configured yet.</div></div></div>
+      <div class="content-card"><div class="card-heading"><div><h2>Add MCP server</h2><p>Register a stdio MCP server.</p></div><span class="card-icon cyan">⌘</span></div>
+        <form id="mcpForm">
+          <div class="field"><label>SERVER NAME</label><input id="mcpName" required placeholder="e.g. desktop-commander"></div>
+          <div class="field"><label>COMMAND</label><input id="mcpCommand" required placeholder="python.exe or node.exe"></div>
+          <div class="field"><label>ARGUMENTS · JSON ARRAY</label><textarea id="mcpArgs" rows="3" placeholder='["server.py", "--stdio"]'>[]</textarea></div>
+          <div class="field"><label>SERVER CATEGORY</label><select id="mcpCategory"><option value="local">Local / filesystem / developer tools</option><option value="network">Network / web / search</option></select></div>
+          <div class="field"><label>WORKING DIRECTORY</label><input id="mcpCwd" placeholder="Optional absolute path"></div>
+          <div class="field"><label>ENVIRONMENT · JSON OBJECT</label><textarea id="mcpEnv" rows="3" placeholder='{"API_KEY":"…"}'>{}</textarea></div>
+          <div class="toggle-row"><span><b>Auto-connect on startup</b><small>Start this server when MNA Studio launches.</small></span><input id="mcpAuto" type="checkbox"></div>
+          <button class="btn btn-primary full-btn" type="submit">＋ Save server</button>
+        </form>
+        <div class="subtle-note">Environment secrets are stored locally in the app configuration. Do not commit personal credentials or tokens to Git.</div>
+      </div></div>
+      <div class="content-card permission-card"><div class="card-heading"><div><h2>Execution policy</h2><p>Unknown or write-capable tools require explicit approval by default.</p></div><span class="card-icon amber">⚑</span></div><div class="permission-grid">
+        <label class="toggle-row"><span><b>Auto-approve read-only tools</b><small>Only when the server marks a tool read-only.</small></span><input id="permRead" type="checkbox" checked></label>
+        <label class="toggle-row"><span><b>Require approval for writes</b><small>Do not silently run file edits or other mutations.</small></span><input id="permWrite" type="checkbox" checked></label>
+        <label class="toggle-row"><span><b>Require approval for terminal actions</b><small>Command execution should be reviewed.</small></span><input id="permTerminal" type="checkbox" checked></label>
+        <label class="toggle-row"><span><b>Allow network tools</b><small>Permit configured web/search MCP servers.</small></span><input id="permNetwork" type="checkbox" checked></label>
+      </div><button class="btn btn-secondary" id="savePermissions">Save execution policy</button></div>
+    </section>
+
+    <section id="view-files" class="view">
+      <div class="page-heading"><div><div class="eyebrow">PROJECT EXPLORER</div><h1>Workspace files</h1><p>Inspect the files inside the configured agent workspace.</p></div><button class="btn btn-secondary" id="refreshFiles">↻ Refresh</button></div>
+      <div class="content-card"><div class="card-heading"><div><h2 id="fileRoot">Workspace root</h2><p>Read/write access should be scoped to the project you intend the agent to work on.</p></div><span class="status-tag">LOCAL FILES</span></div><div id="fileList" class="file-list"></div></div>
+    </section>
+
+    <section id="view-settings" class="view">
+      <div class="page-heading"><div><div class="eyebrow">APPLICATION CONTROL</div><h1>Settings</h1><p>Branding, workspace paths and connection defaults.</p></div></div>
+      <div class="settings-grid">
+        <div class="content-card"><div class="card-heading"><div><h2>Company & workspace</h2><p>Application identity and project defaults.</p></div></div>
+          <div class="field"><label>COMPANY / BRAND</label><input id="brandName" value="شرکت مبتکران نیک افزار"></div><div class="field"><label>PRODUCT NAME</label><input id="productName" value="MNA Studio"></div><div class="field"><label>DEFAULT WORKSPACE PATH</label><input id="workspaceInput" placeholder="Absolute local path"></div><div class="field"><label>MODEL SEARCH ROOTS · ONE PATH PER LINE</label><textarea id="modelRoots" rows="4"></textarea></div><button class="btn btn-primary" id="saveSettings">Save settings</button>
+        </div>
+        <div class="content-card"><div class="card-heading"><div><h2>Local control plane</h2><p>Network exposure is intentionally restricted.</p></div></div><div class="security-callout"><span class="security-icon">⛨</span><div><b>Loopback-only by default</b><p>The web UI is designed to bind to 127.0.0.1. Do not expose this agent harness to a LAN or the public internet without authentication, CSRF protection and an explicit threat review.</p></div></div><div class="system-row"><span>Web application</span><b>127.0.0.1:1234</b></div><div class="system-row"><span>Model runtime</span><b>127.0.0.1:1235</b></div><div class="system-row"><span>Data storage</span><b>./data/ (ignored by Git)</b></div><div class="system-row"><span>Session history</span><b>Local JSON files</b></div></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast-stack" id="toasts" aria-live="polite"></div>
+<script src="/assets/app.js" defer></script>
+</body>
+</html>
