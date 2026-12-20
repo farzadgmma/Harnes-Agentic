@@ -120,8 +120,8 @@
       </div></div>
       <div class="content-card permission-card"><div class="card-heading"><div><h2>Execution policy</h2><p>Unknown or write-capable tools require explicit approval by default.</p></div><span class="card-icon amber">⚑</span></div><div class="permission-grid">
         <label class="toggle-row"><span><b>Auto-approve read-only tools</b><small>Only when the server marks a tool read-only.</small></span><input id="permRead" type="checkbox" checked></label>
-        <label class="toggle-row"><span><b>Require approval for writes</b><small>Do not silently run file edits or other mutations.</small></span><input id="permWrite" type="checkbox" checked></label>
-        <label class="toggle-row"><span><b>Require approval for terminal actions</b><small>Command execution should be reviewed.</small></span><input id="permTerminal" type="checkbox" checked></label>
+        <label class="toggle-row"><span><b>Require approval for writes</b><small>Do not silently run file edits or other mutations.</small></span><input id="permWrite" type="checkbox" checked disabled></label>
+        <label class="toggle-row"><span><b>Require approval for terminal actions</b><small>Command execution should be reviewed.</small></span><input id="permTerminal" type="checkbox" checked disabled></label>
         <label class="toggle-row"><span><b>Allow network tools</b><small>Permit configured web/search MCP servers.</small></span><input id="permNetwork" type="checkbox" checked></label>
       </div><button class="btn btn-secondary" id="savePermissions">Save execution policy</button></div>
     </section>

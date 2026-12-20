@@ -33,3 +33,5 @@ async function decide(id,approve,button){button.disabled=true;try{const r=await 
 $("chatForm").onsubmit=e=>{e.preventDefault();sendChat($("chatInput").value)};$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("chatForm").requestSubmit()}});$("newSession").onclick=newSession;$("messages").addEventListener("click",e=>{const b=e.target.closest("[data-prompt]");if(b)sendChat(b.dataset.prompt)});
 $("refreshAll").onclick=refreshOverview;
 (async()=>{try{await api("/api/health");await refreshOverview();await loadSessions()}catch(e){toast("Local app API is not reachable.","error")}})();
+
+setInterval(()=>{if(state.view==="mcp")loadMcp()},5000);

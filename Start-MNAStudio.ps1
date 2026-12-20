@@ -10,8 +10,11 @@ $env:MNA_PORT = "$Port"
 $env:TEMP = Join-Path $Data 'tmp'
 $env:TMP = $env:TEMP
 $env:PIP_CACHE_DIR = Join-Path $Data 'cache\pip'
+$env:npm_config_cache = Join-Path $Data 'cache\npm'
+$env:npm_config_loglevel = 'silent'
+$env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $Data 'cache\playwright'
 $env:PYTHONDONTWRITEBYTECODE = '1'
-New-Item -ItemType Directory -Force -Path $env:TEMP, $env:PIP_CACHE_DIR, (Join-Path $Data 'logs') | Out-Null
+New-Item -ItemType Directory -Force -Path $env:TEMP, $env:PIP_CACHE_DIR, (Join-Path $Data 'logs'), $env:npm_config_cache, $env:PLAYWRIGHT_BROWSERS_PATH | Out-Null
 $listener = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($listener) {
   $owner = Get-CimInstance Win32_Process -Filter "ProcessId=$($listener.OwningProcess)" -ErrorAction SilentlyContinue

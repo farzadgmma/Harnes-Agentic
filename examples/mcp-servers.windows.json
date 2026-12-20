@@ -1,0 +1,71 @@
+{
+  "mcpServers": {
+    "desktop-commander": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@wonderwhy-er/desktop-commander@latest"
+      ],
+      "cwd": "${MNA_ROOT}",
+      "enabled": true,
+      "auto_start": true,
+      "category": "local",
+      "env": {
+        "TEMP": "${MNA_ROOT}/data/tmp",
+        "TMP": "${MNA_ROOT}/data/tmp"
+      }
+    },
+    "context7": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@upstash/context7-mcp"
+      ],
+      "cwd": "${MNA_ROOT}",
+      "enabled": true,
+      "auto_start": true,
+      "category": "network",
+      "env": {}
+    },
+    "exa-web": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote@0.19.0",
+        "https://mcp.exa.ai/mcp"
+      ],
+      "cwd": "${MNA_ROOT}",
+      "enabled": true,
+      "auto_start": true,
+      "category": "network",
+      "env": {}
+    },
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--headless",
+        "--isolated"
+      ],
+      "cwd": "${MNA_ROOT}",
+      "enabled": true,
+      "auto_start": true,
+      "category": "network",
+      "env": {}
+    },
+    "windows-powershell": {
+      "command": "mna-python",
+      "args": [
+        "mcp/windows_powershell/server.py"
+      ],
+      "cwd": "${MNA_ROOT}",
+      "enabled": true,
+      "auto_start": true,
+      "category": "local",
+      "env": {
+        "MNA_POWERSHELL_CWD": "${MNA_ROOT}"
+      }
+    }
+  }
+}

@@ -1,5 +1,9 @@
 from __future__ import annotations
-import json, os, secrets
+
+import copy
+import json
+import os
+import secrets
 from pathlib import Path
 from typing import Any
 
@@ -10,6 +14,7 @@ KEY_FILE = DATA_DIR / "runtime.key"
 SESSIONS_DIR = DATA_DIR / "sessions"
 LOGS_DIR = DATA_DIR / "logs"
 
+
 def defaults() -> dict[str, Any]:
     return {
         "brand": "شرکت مبتکران نیک افزار",
@@ -18,51 +23,115 @@ def defaults() -> dict[str, Any]:
         "port": 1234,
         "workspace": str(ROOT / "workspace"),
         "model_roots": [],
-        "runtime": {"engine":"llama.cpp","base_url":"http://127.0.0.1:1235/v1","server_path":"","model_path":"","model_name":"local-model","api_key":"","port":1235,"context_size":32768,"parallel":1,"gpu_layers":0,"threads":8,"batch_size":512,"ubatch_size":128,"cpu_moe":False,"moe_cache_mib":512,"lazy_mode":True,"load_mode":"auto","flash_attention":"auto","extra_args":[]},
-        "permissions": {"auto_approve_read_only":True,"require_approval_for_write":True,"require_approval_for_terminal":True,"allow_network_tools":True,"max_tool_rounds":12},
-        "mcp_servers":[]
+        "runtime": {
+            "engine": "llama.cpp",
+            "base_url": "http://127.0.0.1:1235/v1",
+            "server_path": "",
+            "model_path": "",
+            "model_name": "local-model",
+            "api_key": "",
+            "port": 1235,
+            "context_size": 32768,
+            "parallel": 1,
+            "gpu_layers": 0,
+            "gpu_layer_mode": "manual",
+            "device": "",
+            "split_mode": "layer",
+            "tensor_split": "",
+            "main_gpu": 0,
+            "fit": False,
+            "fit_target_mib": 1024,
+            "threads": 8,
+            "threads_batch": 8,
+            "batch_size": 512,
+            "ubatch_size": 128,
+            "cpu_moe": False,
+            "n_cpu_moe": 0,
+            "n_cpu_ffn": 0,
+            "moe_cache_mib": 512,
+            "moe_cache_cpu_share": 0.0,
+            "moe_cache_fit": False,
+            "load_mode": "auto",
+            "lazy_mode": "on",
+            "flash_attention": "auto",
+            "cache_type_k": "f16",
+            "cache_type_v": "f16",
+            "offload_kv_cache": True,
+            "rope_scaling": "none",
+            "rope_scale": None,
+            "rope_freq_base": None,
+            "rope_freq_scale": None,
+            "keep": 0,
+            "context_shift": False,
+            "warmup": False,
+            "continuous_batching": True,
+            "op_offload": True,
+            "metrics": False,
+            "slots_endpoint": True,
+            "lora_adapters": [],
+            "extra_args": [],
+        },
+        "permissions": {
+            "auto_approve_read_only": True,
+            "require_approval_for_write": True,
+            "require_approval_for_terminal": True,
+            "allow_network_tools": True,
+            "max_tool_rounds": 12,
+        },
+        "mcp_servers": [],
     }
 
-def ensure_dirs() -> None:
-    for path in (DATA_DIR,SESSIONS_DIR,LOGS_DIR): path.mkdir(parents=True,exist_ok=True)
-    if not CONFIG_FILE.exists(): CONFIG_FILE.write_text(json.dumps(defaults(),ensure_ascii=False,indent=2),encoding="utf-8")
-    if not KEY_FILE.exists(): KEY_FILE.write_text(secrets.token_urlsafe(32),encoding="utf-8")
 
-def load_config() -> dict[str,Any]:
+def ensure_dirs() -> None:
+    for path in (DATA_DIR, SESSIONS_DIR, LOGS_DIR):
+        path.mkdir(parents=True, exist_ok=True)
+    if not CONFIG_FILE.exists():
+        CONFIG_FILE.write_text(json.dumps(defaults(), ensure_ascii=False, indent=2), encoding="utf-8")
+    if not KEY_FILE.exists():
+        KEY_FILE.write_text(secrets.token_urlsafe(32), encoding="utf-8")
+
+
+def load_config() -> dict[str, Any]:
     ensure_dirs()
     try:
-        value=json.loads(CONFIG_FILE.read_text(encoding="utf-8")); base=defaults()
-        for key,item in value.items():
-            if key in ("runtime","permissions") and isinstance(item,dict): base[key].update(item)
-            else: base[key]=item
+        value = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+        base = defaults()
+        for key, item in value.items():
+            if key in ("runtime", "permissions") and isinstance(item, dict):
+                base[key].update(item)
+            else:
+                base[key] = item
         return base
-    except (OSError,json.JSONDecodeError): return defaults()
+    except (OSError, json.JSONDecodeError):
+        return defaults()
 
-def save_config(value: dict[str,Any]) -> None:
-    DATA_DIR.mkdir(parents=True,exist_ok=True)
-    temp=CONFIG_FILE.with_suffix(".tmp")
-    temp.write_text(json.dumps(value,ensure_ascii=False,indent=2),encoding="utf-8")
+
+def save_config(value: dict[str, Any]) -> None:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    temp = CONFIG_FILE.with_suffix(".tmp")
+    temp.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
     temp.replace(CONFIG_FILE)
+
 
 def runtime_key() -> str:
     ensure_dirs()
     return KEY_FILE.read_text(encoding="utf-8").strip()
 
-def public_config(value: dict[str,Any]) -> dict[str,Any]:
-    import copy
-    safe=copy.deepcopy(value)
-    safe.get("runtime",{}).pop("api_key",None)
-    for server in safe.get("mcp_servers",[]):
-        args=list(server.get("args",[]))
-        for index,arg in enumerate(args):
-            item=str(arg)
-            if item.lower() in ("--api-key","--token","--password","--secret") and index+1<len(args):
-                args[index+1]="[REDACTED]"
-            elif any(item.lower().startswith(prefix+"=") for prefix in ("--api-key","--token","--password","--secret")):
-                args[index]=item.split("=",1)[0]+"=[REDACTED]"
-        server["args"]=args
-        env=server.get("env",{})
+
+def public_config(value: dict[str, Any]) -> dict[str, Any]:
+    safe = copy.deepcopy(value)
+    safe.get("runtime", {}).pop("api_key", None)
+    for server in safe.get("mcp_servers", []):
+        args = list(server.get("args", []))
+        for index, arg in enumerate(args):
+            item = str(arg)
+            if item.lower() in ("--api-key", "--token", "--password", "--secret") and index + 1 < len(args):
+                args[index + 1] = "[REDACTED]"
+            elif any(item.lower().startswith(prefix + "=") for prefix in ("--api-key", "--token", "--password", "--secret")):
+                args[index] = item.split("=", 1)[0] + "=[REDACTED]"
+        server["args"] = args
+        env = server.get("env", {})
         for key in list(env):
-            if any(word in key.lower() for word in ("key","token","secret","password")):
-                env[key]="[REDACTED]"
+            if any(word in key.lower() for word in ("key", "token", "secret", "password")):
+                env[key] = "[REDACTED]"
     return safe
