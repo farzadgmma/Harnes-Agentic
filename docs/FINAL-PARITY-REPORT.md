@@ -1,7 +1,7 @@
 # MNA Studio — Interim Parity & Verification Report
 
-- **Date:** 2026-12-21
-- **Repository state:** branch `feature/model-studio-m6` based on `main` @ `61f6719`; dirty/untracked user work preserved, no commit or push.
+- **Date:** 2026-12-22
+- **Repository state:** branch `feature/model-studio-m6` based on `main` @ `61f6719`; project work committed as `9c5a464562c2` and pushed to `origin/feature/model-studio-m6` with remote tip verified. `main` remains at `61f6719` because protected-branch policy requires a PR/merge grant.
 - **Verdict:** **NOT AT FULL PARITY.** M1–M5 core hardening and partial M6.1–M6.4 Model Studio API slices are covered by configured checks. Remaining Model Studio protocols/integration, remote MCP, full Workbench parity, packaging, localization, and live-reference research remain open.
 
 ## 1. Verified this session (measured)

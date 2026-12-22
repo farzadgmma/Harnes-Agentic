@@ -1,8 +1,8 @@
 # Handoff
 
-## Current state (2026-12-21)
-- **Repository:** `E:\AI-Research\Harnes-Agentic`, branch `feature/model-studio-m6`, HEAD `61f671990f9e688bfc42ed54cc11e1dd43f7a241deb0d544e35294cda254794b`.
-- **Working tree:** pre-existing dirty changes and all new planning/source/test work are preserved in place. No commits, no pushes.
+## Current state (2026-12-22)
+- **Repository:** `E:\AI-Research\Harnes-Agentic`, branch `feature/model-studio-m6`; baseline `61f6719`. Delivery commit `9c5a464562c2` contains the M6/project work and is pushed to `origin/feature/model-studio-m6` with remote tip verified. `main` remains at `61f6719`; direct push to `main` is blocked by protected-branch policy and requires a PR/merge grant.
+- **Working tree:** project work is committed and pushed on `feature/model-studio-m6`; no unrelated dirty project files remain (ignored build/runtime artifacts are excluded).
 - **Final process observation:** PID 8656 was absent and no listener was present on `127.0.0.1:1235`; legacy Python control plane PID 24872 remained. No restart/replacement was attempted. Do not relaunch the model; live QA is blocked unless the user restores it.
 - **Toolchain:** prepend `D:\DevTools\cargo\bin` to PATH (rustc/cargo 1.100.1).
 

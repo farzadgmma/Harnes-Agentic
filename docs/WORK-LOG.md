@@ -54,3 +54,8 @@
 - Measured: configured `workit check test --full` passed (evidence `58f411e9-0987-4862-82ee-2a4e1e303089`): 12 unit + 32 integration + 2 runtime-service tests, desktop build, Python 51 tests, docs validation and isolated renderer reproducibility.
 - Current release artifact remains valid (release evidence `c85306f8-122d-41e7-b765-36d1a1182e9b`) because no production code changed afterward. Final process observation remains PID 8656 absent/no listener, Python PID 24872 present; no restart, live QA blocked.
 - Final configured `workit check test --full` on the docs-updated tree passed (evidence `0374587b-36c1-4042-a0e3-64ea90509fe3`): 12 unit + 32 integration + 2 runtime-service tests, desktop build, Python 51 tests, docs validation and isolated renderer reproducibility.
+
+## 2026-12-22 — Git commit and GitHub synchronization
+- Staged and committed all project work (excluding ignored build/runtime artifacts and the untracked `docs.zip` archive) as `9c5a464562c2` (`feat: deliver M6 Model Studio slices and project baseline`, 133 files).
+- Pushed `feature/model-studio-m6` to `origin/feature/model-studio-m6` with upstream tracking; Workit verified the remote tip. `main` remains at `61f6719`: direct push to protected `main` was rejected and requires a PR/merge grant.
+- Full parity and live-runtime QA remain open/blocked as documented; committing and pushing does not change the parity verdict.

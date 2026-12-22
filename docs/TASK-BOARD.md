@@ -39,3 +39,4 @@ Columns: TODO / IN_PROGRESS / DONE / BLOCKED. Updated at each milestone.
 | T-027 | Legacy Python session import | BLOCKED | Requires explicit cutover approval |
 | T-028 | Live parity research snapshots (LM Studio/OpenCode docs) | TODO | Mark unverified until captured |
 | T-029 | Release build (`cargo build --release --workspace`) | DONE | Current-source release build passed via Workit evidence `c85306f8-122d-41e7-b765-36d1a1182e9b`; live QA remains blocked by missing 1235 runtime |
+| T-030 | Commit and push completed project work to GitHub | DONE | Delivery commit `9c5a464562c2` on `feature/model-studio-m6` pushed to `origin/feature/model-studio-m6`; remote tip verified. `main` direct push is protected; merge requires PR/grant |
