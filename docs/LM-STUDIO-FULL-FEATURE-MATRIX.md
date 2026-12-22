@@ -12,7 +12,7 @@ Baseline: Python 0.2.0 (control plane 1234) + Rust hardware sidecar (1237) + Rus
 | LMS-003 | Import local model file without re-download | REQUIRED | INTEGRATION_TESTED (direct GGUF) | Direct import/idempotence returns catalog metadata without copying or modifying the source file; model.yaml overrides remain absent | M6 |
 | LMS-004 | Download models with progress | REQUIRED | INTEGRATION_TESTED | Local mock download API verifies durable state and progress-capable event path; no public internet download run | M6 |
 | LMS-005 | Pause/resume downloads | REQUIRED | INTEGRATION_TESTED | Loopback fixture pauses a partial and observes a nonzero Range resume; restart recovery not yet integration-tested | M6 |
-| LMS-006 | Checksum verification + atomic promotion | REQUIRED | IN_PROGRESS | Expected SHA-256 mismatch blocks promotion; correct hash/size promotes atomically and catalogs. SHA-256 is currently optional at request creation | MNA-OPP-017 / M6 |
+| LMS-006 | Checksum verification + atomic promotion | REQUIRED | INTEGRATION_TESTED | Caller-supplied SHA-256 is required at creation (missing/blank rejected); mismatch blocks promotion; correct hash/size promotes atomically and catalogs; legacy unverified rows refuse promotion | MNA-OPP-017 / M6 |
 | LMS-007 | Model metadata / model.yaml overrides | REQUIRED | IN_PROGRESS | Bounded GGUF metadata scan implemented/tested; model.yaml overrides not implemented | M6 |
 | LMS-008 | Runtime discovery (llama.cpp binary, version, devices) | REQUIRED | IMPLEMENTED (Python + Rust sidecar) | Hardware sidecar 1237 read-only | Keep |
 | LMS-009 | Hardware inventory + telemetry (CPU/RAM/GPU/VRAM) | REQUIRED | IMPLEMENTED | `runtime-service`; 2 tests | Keep |

@@ -20,7 +20,7 @@ Living register of original MNA Studio improvements beyond LM Studio / OpenCode 
 | MNA-OPP-014 | Portable storage roots with no silent C: fallback | User storage constraint | Configurable roots validated at startup; actionable error instead of fallback | ACCEPTED (config) | P1 | MNA-INST-001 |
 | MNA-OPP-015 | Bounded shell tool with process identity | Process leaks / killing unrelated processes | Spawn owned child, timeout, output cap, kill only owned child, redact env secrets | ACCEPTED (implementing) | P0 | MNA-TOOL-002 |
 | MNA-OPP-016 | Browser automation as isolated, origin-policy tool | Not covered by parity docs fully | Explicit origin allowlist, session isolation, approval for side-effecting actions | DEFERRED | P3 | MNA-TOOL-004 |
-| MNA-OPP-017 | Model download integrity + atomic promotion | Partial downloads corrupt library | Temp location, validator/resume, checksum verify, atomic rename, persisted jobs | IN_PROGRESS | P2 | MNA-CAT-001 |
+| MNA-OPP-017 | Model download integrity + atomic promotion | Partial downloads corrupt library | Temp location, validator/resume, checksum verify, atomic rename, persisted jobs | DONE | P2 | MNA-CAT-001 |
 | MNA-OPP-018 | Context inspector with provenance | Token budgets opaque | Show assembled context segments, sources, hashes, budgets | DEFERRED | P2 | MNA-CTX-001 |
 | MNA-OPP-019 | Backup/restore verification | Metadata-only backup exists | SQLite online backup + verify + documented restore drill | DEFERRED | P2 | MNA-DB-003 |
 | MNA-OPP-020 | Clean single-command local start with health wait | Start scripts exist but no Rust core packaging | `Start-MNAStudio` waits for health, opens UI only after readiness, preserves inference PID | ACCEPTED (later) | P2 | MNA-INST-002 |
@@ -45,4 +45,4 @@ Living register of original MNA Studio improvements beyond LM Studio / OpenCode 
 | MNA-OPP-014 | IMPLEMENTED (config) | `MNA_DATA_DIR` / `MNA_PROJECT_ROOT` fail-fast resolution; no C: fallback |
 | MNA-OPP-015 | VERIFIED (tests) | Approved shell tool with timeout/output caps/exit code; destructive hard-deny test |
 | MNA-OPP-009..013, 016, 018..020 | UNCHANGED | Deferred / later milestones |
-| MNA-OPP-017 | IN_PROGRESS | Latest configured workit check evidence `0374587b-36c1-4042-a0e3-64ea90509fe3` passes (12 unit + 32 integration + 2 runtime-service tests); loopback tests cover expected-hash success/mismatch, atomic promotion, pause/resume Range, redirect policy and invalid Content-Range rejection. SHA-256 is still optional at request creation (R-020). |
+| MNA-OPP-017 | VERIFIED (tests) | Loopback tests cover required-hash validation (missing/blank rejected), expected-hash success/mismatch cleanup, atomic promotion/catalog registration, pause/resume Range, redirect policy, invalid Content-Range rejection and stale-control cleanup. Configured check evidence `200dfd66-8be9-4136-bceb-768d911b1677`; release evidence `c3b8e769-403f-448a-8e9e-5b142a3bbbe9`. |

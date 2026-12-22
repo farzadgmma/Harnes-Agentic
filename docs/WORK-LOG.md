@@ -59,3 +59,10 @@
 - Staged and committed all project work (excluding ignored build/runtime artifacts and the untracked `docs.zip` archive) as `9c5a464562c2` (`feat: deliver M6 Model Studio slices and project baseline`, 133 files).
 - Pushed `feature/model-studio-m6` to `origin/feature/model-studio-m6` with upstream tracking; Workit verified the remote tip. `main` remains at `61f6719`: direct push to protected `main` was rejected and requires a PR/merge grant.
 - Full parity and live-runtime QA remain open/blocked as documented; committing and pushing does not change the parity verdict.
+
+## 2026-12-22 — Evidence matrix and mandatory download SHA-256
+- Added `tools/docs/data_evidence.py` mapping all 146 backlog IDs to explicit evidence statuses and validated repo code/test references; `tools/docs/render.py` and `validate_docs.py` now generate and validate `docs/delivery/EVIDENCE-MATRIX.md` and `docs/delivery/evidence-matrix.csv`.
+- Hardened model downloads: `POST /api/v1/downloads` now requires a valid 64-character hex `expected_sha256` (missing/blank/malformed rejected with `validation_error` before persistence), and promotion refuses legacy rows without a digest. Existing range-resume tests now pass a valid digest; a new integration test covers missing/empty checksum rejection.
+- Updated risk register (R-020 mitigated), feature matrix (LMS-006 integration-tested), implementation status, M6 plan, task board, handoff, parity report, next-agent prompt, and opportunity backlog.
+- Measured: configured `workit check test --full` passed (evidence `200dfd66-8be9-4136-bceb-768d911b1677`): 12 unit + 33 integration + 2 runtime-service tests (47 total), desktop build, Python compileall/51 pytest passes, docs validation (90 requirements/146 tasks/7 milestones/146 evidence entries) and isolated renderer reproducibility.
+- Current-source `cargo build --release --workspace` passed via Workit evidence `c3b8e769-403f-448a-8e9e-5b142a3bbbe9`. Final process observation remains PID 8656 absent/no listener, Python PID 24872 present; no restart, live QA blocked.

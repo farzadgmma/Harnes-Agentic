@@ -22,7 +22,7 @@ Scoring: Likelihood (L) and Impact (I) each 1–5; Score = L×I. Review at every
 | R-016 | Legacy Python and Rust core share DB/file paths | 2 | 3 | 6 | Separate `studio-rust.sqlite3` in `MNA_DATA_DIR`; no Python data migration without approval | Migration | Mitigated |
 | R-017 | Tauri packaging without sidecar/auth breaks in production | 3 | 3 | 9 | Packaging milestone M8; health wait + token provisioning | Desktop | Deferred |
 | R-018 | Uncommitted work lost by git operations | 1 | 5 | 5 | No destructive git commands; stage only intended files if committing | Eng | Mitigated |
-| R-020 | Download without caller-provided SHA-256 cannot prove cryptographic integrity | 3 | 4 | 12 | Require a checksum for VERIFIED promotion or expose an explicit unverified state; keep size/Content-Range validation and never overclaim integrity | Model Studio | Open |
+| R-020 | Download without caller-provided SHA-256 cannot prove cryptographic integrity | 3 | 4 | 12 | Require a caller-provided SHA-256 at download creation; reject missing/blank/malformed digests; verify before promotion and refuse legacy unverified rows; keep size/Content-Range validation and never overclaim integrity | Model Studio | Mitigated |
 | R-021 | Configured stdio MCP server runs with user privileges and environment values are persisted without OS sandboxing/encryption | 3 | 5 | 15 | Connect only by explicit authenticated action; never auto-connect; approve each `mcp_call`; manage/stop only owned children; redact responses; do not put secrets in MCP env until protected secret references exist | MCP | Open |
 
 ## Status update — 2026-12-21 after Rust hardening slice
@@ -42,7 +42,13 @@ Scoring: Likelihood (L) and Impact (I) each 1–5; Score = L×I. Review at every
 ## Status update — 2026-12-21 after M6.1–M6.4 partial slices
 
 - Latest configured `workit check test --full` passed (evidence `0374587b-36c1-4042-a0e3-64ea90509fe3`): 12 unit + 32 integration + 2 runtime-service tests, desktop build, Python compileall/51 pytest passes, docs validation and isolated renderer reproducibility.
-- R-020 remains **Open**: SHA-256 is verified when supplied, but is optional; response length/size checks are not a substitute for a cryptographic digest.
+- R-020 was **Open** at that checkpoint: SHA-256 was verified only when supplied; response length/size checks are not a substitute for a cryptographic digest.
 - R-021 remains **Open**: stdio MCP runs a configured command with the user's privileges and no OS sandbox; environment values are persisted in SQLite. Connect is explicit, tool calls require approval, responses redact secrets and only manager-owned children are stopped, but these do not provide process isolation or secret encryption.
 - The M6 tests use ephemeral loopback services and did not call or manage the live inference server or legacy Python process. Final read-only recheck found PID 8656 absent/no listener on 1235 and PID 24872 present; no restart was attempted. Current-source release build passed (`c85306f8-122d-41e7-b765-36d1a1182e9b`); live QA remains blocked pending user restoration.
-- R-020 remains **Open** — download creation still permits an absent expected SHA-256; configured loopback tests prove mismatch rejection, size/Range validation, safe redirect policy and atomic promotion when inputs permit, but no cryptographic verification is possible without a trusted digest.
+- R-020 was **Open** at that checkpoint — download creation permitted an absent expected SHA-256; configured loopback tests proved mismatch rejection, size/Range validation, safe redirect policy and atomic promotion when inputs permitted, but no cryptographic verification was possible without a trusted digest.
+
+## Status update — 2026-12-22 after M6 download integrity and evidence matrix
+
+- R-020 is **Mitigated**: `POST /api/v1/downloads` requires a valid 64-character hex `expected_sha256`; missing, blank or malformed values return a validation error and are not persisted. Promotion verifies the digest, refuses legacy unverified rows, and keeps size/Content-Range validation. Integration tests cover missing/empty rejection, wrong-checksum cleanup, and verified atomic promotion/catalog registration.
+- The 146-task backlog now has a generated evidence matrix (`docs/delivery/EVIDENCE-MATRIX.md` and `docs/delivery/evidence-matrix.csv`) with explicit statuses and code/test references. This measures evidence coverage; it does not close remaining implementation gaps or milestones.
+- Latest configured check evidence `200dfd66-8be9-4136-bceb-768d911b1677` (47 Rust tests) and current-source release evidence `c3b8e769-403f-448a-8e9e-5b142a3bbbe9` passed after the mandatory-SHA change.

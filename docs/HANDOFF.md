@@ -9,11 +9,11 @@
 ## What is done and verified
 - Stage 0 audit + full planning doc set (see `TASK-BOARD.md`).
 - Rust core hardening M1–M5 and partial M6.1–M6.4: direct GGUF import/idempotence, presets, text/PDF/DOCX RAG and chat context integration, verified/resumable downloads; protected OpenAI models/chat/embeddings and minimal Text/Responses/Anthropic wrappers, cached model-list capability probe, and local stdio MCP with approval-bound `mcp_call` receipts.
-- Latest evidence: configured `workit check test --full` passed fmt, strict clippy, 12 unit + 32 integration + 2 runtime-service tests, desktop build, Python compileall/51 pytest passes, docs validation and isolated renderer reproducibility. Evidence `0374587b-36c1-4042-a0e3-64ea90509fe3`.
-- Current-source release build passed via Workit evidence `c85306f8-122d-41e7-b765-36d1a1182e9b`. `tools/qa/rust-core-e2e.ps1` was not run because its optional live chat needs the absent 1235 runtime. Details: `docs/RUST-CORE-IMPLEMENTATION-2026-12-21.md` and `docs/PLAN-M6-MODEL-STUDIO.md`.
+- Latest evidence: configured `workit check test --full` passed fmt, strict clippy, 12 unit + 33 integration + 2 runtime-service tests, desktop build, Python compileall/51 pytest passes, docs validation and isolated renderer reproducibility. Evidence `200dfd66-8be9-4136-bceb-768d911b1677`.
+- Current-source release build passed via Workit evidence `c3b8e769-403f-448a-8e9e-5b142a3bbbe9`. `tools/qa/rust-core-e2e.ps1` was not run because its optional live chat needs the absent 1235 runtime. Details: `docs/RUST-CORE-IMPLEMENTATION-2026-12-21.md` and `docs/PLAN-M6-MODEL-STUDIO.md`.
 - T-020 desktop + QA script token wiring done: `desktop/src/api.ts`, `desktop/src/App.tsx`, `desktop/src-tauri/src/main.rs` (`control_token` command); `npm run build` and `cargo check` (src-tauri) succeeded; `tools/qa/rust-core-e2e.ps1` rewritten for token/`decision`/array-events (not yet executed).
 - T-021 git read-tool integration test done; `git_diff.path` confinement enforced by policy.
-- M6 is still partial: generic/Ollama adapters, advanced protocol features beyond the minimal text/Responses/Anthropic wrappers, HTTP/OAuth MCP, source-code/OCR and other RAG formats beyond PDF/DOCX/HTML/Markdown, model.yaml overrides, runtime model load/unload, and mandatory SHA-256 policy remain open. Direct import, PDF/DOCX/HTML/Markdown extraction, chat preset/RAG context and OpenAI chat streaming are tested. Expected SHA-256 is optional, so complete integrity parity is not claimed.
+- M6 is still partial: generic/Ollama adapters, advanced protocol features beyond the minimal text/Responses/Anthropic wrappers, HTTP/OAuth MCP, source-code/OCR and other RAG formats beyond PDF/DOCX/HTML/Markdown, model.yaml overrides, and runtime model load/unload remain open. Direct import, PDF/DOCX/HTML/Markdown extraction, chat preset/RAG context, OpenAI chat streaming, and downloads with mandatory caller-provided SHA-256 are tested. Missing/blank digests are rejected and legacy unverified rows refuse promotion.
 
 ## Important breaking change
 - `/api/v1/*` and `/v1/*` require the control token (`Authorization: Bearer <token>`, `X-MNA-Control-Key`, or compatibility `x-api-key`). Token comes from `MNA_CORE_TOKEN` or is generated at `<data_dir>/control.token` (default `./data/control.token` relative to process cwd). `/health` stays public.
@@ -21,7 +21,7 @@
 - Data dir default is `./data` (repo-local when launched from `native`); DB file `studio-rust.sqlite3`; migration 0002 adds columns/tables (0001 unchanged).
 
 ## What is next
-1. Close remaining M6 gaps: decide/implement mandatory SHA-256 or explicit unverified status, test other document formats, support generic runtime adapters and advanced compatibility features, and consider HTTP/OAuth MCP.
+1. Close remaining M6 gaps: test source-code/OCR and other document formats, support generic runtime adapters and advanced compatibility features, and consider HTTP/OAuth MCP.
 2. After any further source edits, rerun configured `workit check test` and the release build as needed.
 3. Do not restart the missing model process. If the user restores it, recheck PID/port and then consider `tools/qa/rust-core-e2e.ps1` on an unoccupied port 1241 with disposable data and a read-only chat.
 4. Continue M7 bilingual workbench and M8 CLI/Windows packaging; update parity report with measured evidence only. An independent live-verifier verdict is still outstanding/unavailable.

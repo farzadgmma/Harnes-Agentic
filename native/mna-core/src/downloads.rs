@@ -323,9 +323,14 @@ pub async fn create_download(
                     "expected_sha256",
                 ));
             }
-            Some(lower)
+            lower
         }
-        None => None,
+        None => {
+            return Err(ApiError::validation(
+                "expected_sha256 is required for model downloads",
+                "expected_sha256",
+            ));
+        }
     };
     if let Some(size) = request.size_bytes
         && size <= 0
@@ -818,18 +823,26 @@ async fn run_download(
         return Ok(());
     }
 
-    if let Some(expected) = &row.expected_sha256 {
-        let actual = sha256_file(&part).await?;
-        if !actual.eq_ignore_ascii_case(expected) {
-            fail_download(
-                state,
-                id,
-                Some(&part),
-                &format!("checksum mismatch: expected {expected}, got {actual}"),
-            )
-            .await?;
-            return Ok(());
-        }
+    let Some(expected) = &row.expected_sha256 else {
+        fail_download(
+            state,
+            id,
+            Some(&part),
+            "missing expected_sha256; refusing to promote unverified download",
+        )
+        .await?;
+        return Ok(());
+    };
+    let actual = sha256_file(&part).await?;
+    if !actual.eq_ignore_ascii_case(expected) {
+        fail_download(
+            state,
+            id,
+            Some(&part),
+            &format!("checksum mismatch: expected {expected}, got {actual}"),
+        )
+        .await?;
+        return Ok(());
     }
     let actual_size = std::fs::metadata(&part)
         .map(|m| m.len() as i64)

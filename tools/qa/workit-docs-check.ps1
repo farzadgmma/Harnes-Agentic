@@ -10,12 +10,14 @@ if (-not (Test-Path -LiteralPath $Python -PathType Leaf)) {
 
 $TempBase = 'C:\Users\PC HOSSEINI\AppData\Local\Temp\opencode'
 $TempRoot = Join-Path $TempBase ('mna-doc-render-check-' + [guid]::NewGuid().ToString('N'))
-$Inputs = @('render.py','data_reqs.py','data_tasks.py')
+$Inputs = @('render.py','data_reqs.py','data_tasks.py','data_evidence.py')
 $Generated = @(
     'docs/requirements/REQUIREMENTS.md',
     'docs/delivery/BACKLOG.md',
     'docs/delivery/backlog.csv',
-    'docs/delivery/MILESTONES.md'
+    'docs/delivery/MILESTONES.md',
+    'docs/delivery/EVIDENCE-MATRIX.md',
+    'docs/delivery/evidence-matrix.csv'
 )
 
 try {
@@ -30,7 +32,7 @@ try {
         $PreviousPreference = $ErrorActionPreference
         try {
             $ErrorActionPreference = 'Continue'
-            & $Python 'render.py' 2>&1 | ForEach-Object { [Console]::Out.WriteLine([string]$_) }
+            & $Python 'render.py' '--skip-ref-check' 2>&1 | ForEach-Object { [Console]::Out.WriteLine([string]$_) }
             $ExitCode = $LASTEXITCODE
         }
         finally {

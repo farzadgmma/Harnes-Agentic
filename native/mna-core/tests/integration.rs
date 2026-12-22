@@ -394,9 +394,10 @@ async fn wait_for_nonempty_file(path: &Path, timeout: Duration) -> u64 {
     }
 }
 
-async fn create_and_pause_unverified_download(
+async fn create_and_pause_download(
     app: &TestApp,
     url: &str,
+    expected_sha256: &str,
     target_dir: &Path,
     filename: &str,
 ) -> (String, PathBuf) {
@@ -406,6 +407,7 @@ async fn create_and_pause_unverified_download(
             json!({
                 "url": url,
                 "filename": filename,
+                "expected_sha256": expected_sha256,
                 "target_dir": target_dir.to_string_lossy(),
             }),
         )
@@ -2049,6 +2051,38 @@ async fn given_rag_enabled_stream_when_chat_starts_then_sources_precede_deltas()
 }
 
 #[tokio::test]
+async fn given_missing_or_empty_expected_sha256_when_creating_download_then_rejected() {
+    let app = start_app(vec![], false).await;
+    let target_dir = app.dir.join("unverified-models");
+    let payloads = [
+        json!({
+            "url": "https://example.com/model.gguf",
+            "filename": "unverified.gguf",
+            "target_dir": target_dir.to_string_lossy(),
+        }),
+        json!({
+            "url": "https://example.com/model.gguf",
+            "filename": "unverified.gguf",
+            "expected_sha256": "   ",
+            "target_dir": target_dir.to_string_lossy(),
+        }),
+    ];
+    for payload in payloads {
+        let response = app.post("/api/v1/downloads", payload).await;
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        let body: Value = response.json().await.unwrap();
+        assert_eq!(body["code"], "validation_error", "{body}");
+        assert_eq!(body["field_errors"]["expected_sha256"], "invalid", "{body}");
+    }
+    let downloads: Value = app.get("/api/v1/downloads").await.json().await.unwrap();
+    assert!(
+        downloads.as_array().unwrap().is_empty(),
+        "rejected downloads must not be persisted: {downloads}"
+    );
+    assert!(!target_dir.exists());
+}
+
+#[tokio::test]
 async fn given_valid_hash_when_model_download_finishes_then_file_is_promoted_and_cataloged() {
     let app = start_app(vec![], false).await;
     let source = app.dir.join("download-source.gguf");
@@ -2574,12 +2608,13 @@ async fn given_wrong_partial_content_range_then_download_is_rejected_without_pro
     write_test_gguf(&source);
     let mut bytes = std::fs::read(&source).unwrap();
     bytes.resize(512 * 1024, 0x51);
+    let checksum = hex::encode(Sha256::digest(&bytes));
     let (url, mock, server) =
         start_download_mock_with_range_behavior(bytes, Duration::from_millis(10), true, false)
             .await;
     let target_dir = app.dir.join("wrong-range-models");
     let (download_id, dest_path) =
-        create_and_pause_unverified_download(&app, &url, &target_dir, "wrong-range.gguf").await;
+        create_and_pause_download(&app, &url, &checksum, &target_dir, "wrong-range.gguf").await;
 
     let resumed = app
         .post(
@@ -2616,12 +2651,13 @@ async fn given_inconsistent_416_total_then_partial_download_is_not_promoted() {
     write_test_gguf(&source);
     let mut bytes = std::fs::read(&source).unwrap();
     bytes.resize(512 * 1024, 0x52);
+    let checksum = hex::encode(Sha256::digest(&bytes));
     let (url, mock, server) =
         start_download_mock_with_range_behavior(bytes, Duration::from_millis(10), false, true)
             .await;
     let target_dir = app.dir.join("wrong-total-models");
     let (download_id, dest_path) =
-        create_and_pause_unverified_download(&app, &url, &target_dir, "wrong-total.gguf").await;
+        create_and_pause_download(&app, &url, &checksum, &target_dir, "wrong-total.gguf").await;
 
     let resumed = app
         .post(

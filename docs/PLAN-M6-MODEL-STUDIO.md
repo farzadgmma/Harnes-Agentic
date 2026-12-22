@@ -11,7 +11,7 @@
 
 Integrate the in-progress Model Studio foundation into the Rust Core and close a useful, testable M6 vertical slice: a persistent local model catalog, verified/resumable downloads, immutable built-in plus user presets, local document ingestion/retrieval with provenance, runtime capability/API compatibility endpoints, and local MCP management/tool invocation. Keep the current Python control plane available as rollback; do not cut over or import its data as part of this plan.
 
-The catalog, download, preset, RAG, compatibility and MCP modules are declared/wired into the library/router/application startup and exercised through protected public APIs. M6.1–M6.4 remain partial product slices: direct local-model import, every file-format parser, mandatory checksum policy, generic runtime adapters, full protocol compatibility, HTTP/OAuth MCP and chat integration are not complete or claimed.
+The catalog, download, preset, RAG, compatibility and MCP modules are declared/wired into the library/router/application startup and exercised through protected public APIs. M6.1–M6.4 remain partial product slices: direct local-model import, every file-format parser, generic runtime adapters, full protocol compatibility, HTTP/OAuth MCP and chat integration are not complete or claimed. Download creation now requires caller-provided SHA-256 and refuses unverified promotion.
 
 This plan does not claim M7 bilingual workbench parity or M8 CLI/installer/updater/clean-machine parity. Those remain separate milestones.
 
@@ -39,7 +39,7 @@ This plan does not claim M7 bilingual workbench parity or M8 CLI/installer/updat
 
 ### M6.2 — Model downloads
 
-**Status: INTEGRATION_TESTED.** Public API tests verify a supplied SHA-256/size, atomic promotion/catalog registration, bad-checksum cleanup, pause/resume with Range, invalid 206/416 rejection, and stale-control identity cleanup. SHA-256 remains optional at request creation, so integrity parity is not complete until this policy is resolved.
+**Status: INTEGRATION_TESTED.** Public API tests verify a required caller-supplied SHA-256 (missing/blank rejected), atomic promotion/catalog registration, bad-checksum cleanup, pause/resume with Range, invalid 206/416 rejection, and stale-control identity cleanup. Promotion refuses legacy unverified rows; no unverified model download is promoted.
 
 1. Initialize the download manager and interrupted-download recovery.
 2. Expose create/list/get/pause/resume/cancel routes and persist state/progress/events.
@@ -66,7 +66,7 @@ This plan does not claim M7 bilingual workbench parity or M8 CLI/installer/updat
 
 ### M6.5 — Integration, evidence, and handoff
 
-**Status: IN_PROGRESS.** Latest configured `workit check test --full` evidence is `0374587b-36c1-4042-a0e3-64ea90509fe3` (12 unit + 32 integration + 2 runtime-service tests, desktop build, Python 51 tests and docs checks). Current-source release build passed (Workit evidence `c85306f8-122d-41e7-b765-36d1a1182e9b`). Final PID recheck found 8656 absent; live QA is blocked until the user restores the runtime. Independent high-risk live verification remains outstanding/unavailable.
+**Status: IN_PROGRESS.** Latest configured `workit check test --full` evidence is `200dfd66-8be9-4136-bceb-768d911b1677` (12 unit + 33 integration + 2 runtime-service tests, desktop build, Python 51 tests and docs checks). Current-source release build passed (Workit evidence `c3b8e769-403f-448a-8e9e-5b142a3bbbe9`). Final PID recheck found 8656 absent; live QA is blocked until the user restores the runtime. Independent high-risk live verification remains outstanding/unavailable.
 
 1. Run formatter, clippy, all Rust unit/integration/runtime-service tests, and the desktop TypeScript/Vite build.
 2. Run the configured named Workit `test` check on the final tree. Add `.workit/checks.json` only after inspecting existing CI/test commands; ensure the configured command covers the Rust workspace and desktop build and handles Windows PowerShell errors/exit codes correctly.
@@ -76,7 +76,7 @@ This plan does not claim M7 bilingual workbench parity or M8 CLI/installer/updat
 ## Acceptance scenarios (public API/test seams)
 
 - **Catalog:** Given a temporary configured model root with a small valid GGUF fixture, when I scan it, then the local Rust API returns and persists that model's path, shard/size data, and bounded metadata. Given an explicit local `.gguf` path, when I import it, then the catalog registers it idempotently without copying/deleting the source. Invalid/non-GGUF paths fail; updating/deleting a catalog entry never removes the model file.
-- **Downloads:** Given a controlled loopback HTTP fixture and an expected SHA-256, when a download completes, then only the checksum-verified complete file is atomically promoted and cataloged. Given a bad checksum/size, unsafe filename, disallowed URL, destination conflict, cancellation, or interrupted partial file, then no invalid destination is promoted and the durable status/event is truthful. Pause/resume uses Range where supported and does not duplicate or corrupt bytes.
+- **Downloads:** Given a controlled loopback HTTP fixture and a required expected SHA-256, when a download completes, then only the checksum-verified complete file is atomically promoted and cataloged. Given a missing/blank/malformed digest, bad checksum/size, unsafe filename, disallowed URL, destination conflict, cancellation, or interrupted partial file, then no invalid destination is promoted and the durable status/event is truthful. Pause/resume uses Range where supported and does not duplicate or corrupt bytes.
 - **Presets:** Given startup, when presets are listed, then the documented built-ins are present once. Given a user preset, when it is created/updated/deleted, then its payload persists; attempts to mutate/delete a built-in or create a duplicate are rejected.
 - **RAG:** Given pasted text or a supported bounded project-local document, when ingested, then a deduplicated document and bounded chunks persist. Given a query with matching content, when retrieval runs, then ranked hits include source document/chunk provenance. Deletion removes only the selected document/chunks. Unsupported/corrupt/binary/oversize input fails explicitly; no OCR or network embedding is claimed.
 - **Runtime compatibility:** Given a mock OpenAI-compatible runtime, when protected callers query models or invoke supported chat/completion/embedding routes, then responses follow the documented shape and chat SSE carries ordered deltas/termination. Given no/invalid auth, protected routes return the problem contract. Unsupported operations/features are reported honestly rather than fabricated.
