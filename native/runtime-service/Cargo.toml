@@ -1,0 +1,13 @@
+[package]
+name = "mna-runtime-service"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+
+[dependencies]
+axum = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "process", "time"] }
+sysinfo = "0.40.5"
+

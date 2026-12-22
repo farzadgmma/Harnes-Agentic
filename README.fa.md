@@ -9,6 +9,8 @@ MNA Studio پروژه‌ای برای ساخت یک محیط حرفه‌ای و 
 **وضعیت:** عمومی (Public)
 **رابط محلی پیش‌فرض:** http://127.0.0.1:1234/
 
+**اسناد اجرایی:** [پلن اجرای پروژه](docs/EXECUTION-PLAN.md) · [مشخصات محصول و Harness](docs/PRODUCT-EXECUTION-SPEC.md) · [چت زنده و رد اجرای Agent](docs/CHAT-STREAMING-AND-EXECUTION-TRACE.md) · [اکوسیستم ابزارهای مهندسی و خلاق](docs/CREATIVE-ENGINEERING-ECOSYSTEM.md) · [State Machineها](docs/STATE-MACHINES.md) · [قرارداد API](docs/API-CONTRACT.md) · [نیازمندی‌ها](docs/requirements/REQUIREMENTS.md) · [Backlog](docs/delivery/BACKLOG.md) · [Milestoneها](docs/DELIVERY-MILESTONES.md) · [حاکمیت مستندات](docs/DOCUMENTATION-GOVERNANCE.md) · [تحقیق DeepSeek V4.1 Flash](docs/research/DEEPSEEK-V4.1-FLASH.md)
+
 ## اصل معماری: ظرفیت پنجره‌ی مدل با حافظه‌ی Harness یکی نیست
 
 در MNA Studio سه مفهوم مستقل داریم:
@@ -74,6 +76,9 @@ Compact نیز نباید تاریخچه‌ی اصلی را حذف کند. خل�
 - docs/AGENT-RUNTIME-AND-MEMORY.md
 - docs/MODEL-STUDIO-TECHNICAL.md
 - docs/ROADMAP.md
+- docs/EXECUTION-PLAN.md — برنامه‌ی اجرایی مرحله‌بندی‌شده، اولویت‌ها، وابستگی‌ها و معیارهای پذیرش.
+- docs/PRODUCT-EXECUTION-SPEC.md — مشخصات محصول، Model Studio، چت و Agent Harness.
+- docs/CREATIVE-ENGINEERING-ECOSYSTEM.md — اتصال نرم‌افزارهای کدنویسی، سه‌بعدی، ویدیو، VFX و صدا به Harness.
 
 ## وضعیت پیاده‌سازی
 
@@ -97,3 +102,8 @@ Set-ExecutionPolicy -Scope Process Bypass
 برنامه به‌صورت پیش‌فرض روی Loopback اجرا می‌شود. اتصال MCP به معنی قابل اعتماد بودن آن نیست؛ MCP معمولاً مجوزهای حساب سیستم‌عامل را به ارث می‌برد. عملیات نوشتن، ترمینال، Process و شبکه باید دارای Scope و Approval مستقل باشند.
 
 ریپو عمومی است، اما هنوز License انتخاب نشده؛ عمومی بودن GitHub به‌تنهایی مجوز استفاده یا بازتوزیع کد تحت یک مجوز Open Source نیست.
+
+
+## سخت‌افزار، آفلود و API محلی
+
+در Model Studio اطلاعات CPU، RAM و دیسک‌ها با سرویس محلی Rust خوانده می‌شود؛ ظرفیت و حافظه آزاد GPU از خروجی Backend فعال llama.cpp گرفته می‌شود، نه مقدار نامطمئن AdapterRAM در WMI. حالت Auto Fit و انتخاب دستی تعداد لایه‌های GPU از هم جدا هستند. تخمین تعداد لایه‌ها تقریبی است و تصمیم نهایی با Backend است. SSD محل فایل مدل و mmap است، نه یک مخزن مستقل برای آفلود تانسورها. API مدل روی `http://127.0.0.1:1235/v1` در فرایندی جدا از مرورگر اجرا می‌شود؛ بستن تب آن را متوقف نمی‌کند. کلید API فقط با اقدام صریح کاربر برای کپی‌کردن نمایش داده می‌شود.

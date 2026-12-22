@@ -10,7 +10,7 @@ MNA Studio brings local model operations and agentic software engineering into o
 **Current native inference adapter:** llama.cpp / GGUF
 **Control-plane default:** http://127.0.0.1:1234/
 
-[Architecture](docs/PLATFORM-ARCHITECTURE.md) · [Virtual Context](docs/VIRTUAL-CONTEXT-ARCHITECTURE.md) · [Algorithms](docs/ALGORITHM-REFERENCE.md) · [Agent Runtime & Memory](docs/AGENT-RUNTIME-AND-MEMORY.md) · [Model Studio](docs/MODEL-STUDIO-TECHNICAL.md) · [Roadmap](docs/ROADMAP.md)
+[Architecture](docs/PLATFORM-ARCHITECTURE.md) · [Virtual Context](docs/VIRTUAL-CONTEXT-ARCHITECTURE.md) · [Algorithms](docs/ALGORITHM-REFERENCE.md) · [Agent Runtime & Memory](docs/AGENT-RUNTIME-AND-MEMORY.md) · [Model Studio](docs/MODEL-STUDIO-TECHNICAL.md) · [Roadmap](docs/ROADMAP.md) · [Execution Plan](docs/EXECUTION-PLAN.md) · [Product & Harness Specification](docs/PRODUCT-EXECUTION-SPEC.md) · [Creative & Engineering Ecosystem](docs/CREATIVE-ENGINEERING-ECOSYSTEM.md) · [Canonical State Machines](docs/STATE-MACHINES.md) · [API Contract](docs/API-CONTRACT.md) · [Requirements](docs/requirements/REQUIREMENTS.md) · [Task Backlog](docs/delivery/BACKLOG.md) · [Delivery Milestones](docs/DELIVERY-MILESTONES.md) · [Documentation Governance](docs/DOCUMENTATION-GOVERNANCE.md) · [DeepSeek V4.1 Flash Research](docs/research/DEEPSEEK-V4.1-FLASH.md) · [Live Chat & Execution Trace](docs/CHAT-STREAMING-AND-EXECUTION-TRACE.md)
 
 > **Architecture principle:** Model Context Window is not Harness Memory Capacity. An 8K-context model may work against a very large external project knowledge pool by repeatedly retrieving bounded, source-grounded working sets. The model does not receive millions of tokens in one prompt; the harness preserves, indexes, retrieves, verifies and compacts project knowledge across many steps.
 
@@ -60,6 +60,8 @@ Read: [Virtual Context Architecture](docs/VIRTUAL-CONTEXT-ARCHITECTURE.md).
 - CPU MoE, expert cache and memory behavior.
 - mmap/lazy loading and storage-aware configuration.
 - Resource estimates with confidence and limitations.
+- Native Rust hardware inventory for CPU/RAM/disks and llama.cpp backend VRAM.
+- Auto-fit/manual GPU layer controls, a visible placement estimate and a local OpenAI-compatible API panel for clients such as OpenCode.
 - Runtime status, logs and diagnostics.
 
 The UI must distinguish GPU/VRAM, host RAM, SSD-backed model files, OS page cache and pagefile/swap. SSD is not an arbitrary percentage-based model-memory pool. mmap and lazy loading influence file-backed access; the operating system controls actual page residency.
@@ -253,6 +255,8 @@ The application opens at http://127.0.0.1:1234/. The control plane and model run
 
 See the repository's Windows MCP example and the first-run notes in the documentation before enabling tool servers.
 
+The current Start-MNAStudio.ps1 creates the project virtual environment when needed, installs the Python requirements and launches the local UI. The complete clean-machine bootstrap/doctor flow, optional MCP dependency validation, engine discovery and tested one-command release installer are still being completed; see the execution plan before treating this as a finished installer.
+
 ## 10. Repository map
 
 ~~~text
@@ -312,3 +316,25 @@ A saved model profile is a normalized intent. On another machine, it must be rev
 The repository is public. A license has not yet been selected; public visibility alone does not grant permission to redistribute or use the code under an open-source license. A license should be added after the project owner selects the intended terms.
 
 MNA Studio is an actively evolving engineering project. The documentation separates implemented foundations from target architecture so contributors can see precisely what is available today and what still requires implementation.
+
+
+## 15. Detailed execution documentation
+
+- [Master Execution Plan](docs/EXECUTION-PLAN.md): implementation order, P0/P1/P2 tasks, dependencies, acceptance criteria, stop conditions and Definition of Done.
+- [Product & Harness Specification](docs/PRODUCT-EXECUTION-SPEC.md): detailed Model Studio, local API server, Chat/Agent Workbench, model selection, reasoning effort, tools, approvals, context and performance engineering requirements.
+- [Creative & Engineering Ecosystem](docs/CREATIVE-ENGINEERING-ECOSYSTEM.md): application catalog, coding tools, 3D, video, VFX, audio, adapters, security and certification requirements.
+
+These files define the target and the work to complete. They do not mean every listed feature is already implemented or verified.
+
+## 16. Creative & Engineering Tool Ecosystem
+
+MNA Studio is designed to connect software engineering tools and professional creative applications through a common connector registry and task-aware Tool Broker.
+
+The target ecosystem covers:
+- software engineering: filesystem, terminals, Git, GitHub/GitLab, LSP/DAP, build/test, browser, Docker, databases and CI/CD;
+- 3D/CAD and real-time: Blender, Cinema 4D, Maya, 3ds Max, Houdini, Unreal Engine, Unity and CAD/asset tools;
+- video/VFX/audio: After Effects, Premiere Pro, DaVinci Resolve, Nuke/Fusion, OBS, FFmpeg, OpenTimelineIO and audio automation.
+
+Not every application has a vendor-native MCP. Connectors may use official MCP, community MCP, MNA adapters over documented APIs/SDKs/CLIs, or standard file interchange. The registry must report the actual integration type and version status.
+
+See [Creative & Engineering Tool Ecosystem](docs/CREATIVE-ENGINEERING-ECOSYSTEM.md) for the application catalog, adapter contracts, security model, cross-application workflows and certification plan.

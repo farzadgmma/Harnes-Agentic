@@ -15,6 +15,17 @@ $env:npm_config_loglevel = 'silent'
 $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $Data 'cache\playwright'
 $env:PYTHONDONTWRITEBYTECODE = '1'
 New-Item -ItemType Directory -Force -Path $env:TEMP, $env:PIP_CACHE_DIR, (Join-Path $Data 'logs'), $env:npm_config_cache, $env:PLAYWRIGHT_BROWSERS_PATH | Out-Null
+$NativeRuntime = Join-Path $Root 'native\runtime-service\target\release\mna-runtime-service.exe'
+if (Test-Path -LiteralPath $NativeRuntime) {
+  $env:MNA_DATA_DIR = $Data
+  $NativeListener = Get-NetTCPConnection -LocalPort 1237 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+  if (-not $NativeListener) {
+    $NativeOut = Join-Path $Data 'logs\native-runtime-service.log'
+    $NativeErr = Join-Path $Data 'logs\native-runtime-service-error.log'
+    $NativeProc = Start-Process -FilePath $NativeRuntime -WorkingDirectory (Split-Path -Parent $NativeRuntime) -WindowStyle Hidden -PassThru -RedirectStandardOutput $NativeOut -RedirectStandardError $NativeErr
+    Set-Content -Path (Join-Path $Data 'native-runtime-service.pid') -Value $NativeProc.Id -Encoding ascii
+  }
+}
 $listener = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($listener) {
   $owner = Get-CimInstance Win32_Process -Filter "ProcessId=$($listener.OwningProcess)" -ErrorAction SilentlyContinue

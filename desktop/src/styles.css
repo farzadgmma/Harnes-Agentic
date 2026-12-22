@@ -1,0 +1,27 @@
+:root { font-family: system-ui, sans-serif; font-synthesis: none; text-rendering: optimizeLegibility; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, textarea, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+.app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+.topbar, .statusbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 1rem; border-bottom: 1px solid #8885; }
+.topbar > div:first-child { display: flex; gap: 1rem; align-items: baseline; }
+.runtime-state { display: flex; gap: .5rem; align-items: center; }
+.state-dot { width: .55rem; height: .55rem; border-radius: 50%; background: #b66; }
+.state-dot.online { background: #39875c; }
+.workspace { flex: 1; display: grid; grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr); min-height: 0; }
+.navigation { padding: 1rem; border-right: 1px solid #8885; display: flex; flex-direction: column; gap: 1rem; }
+.navigation nav, .navigation section { display: grid; gap: .4rem; }
+.navigation button { text-align: left; }
+.work-area { min-width: 0; padding: 1.25rem; }
+.page-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; border-bottom: 1px solid #8885; }
+.chat-workspace { display: grid; grid-template-rows: minmax(10rem, 1fr) auto; min-height: 70vh; gap: 1rem; }
+.conversation { overflow: auto; display: grid; align-content: start; gap: .75rem; }
+.conversation article { padding: .75rem; border: 1px solid #8885; border-radius: .5rem; }
+.conversation article p { white-space: pre-wrap; }
+.chat-workspace form { display: grid; gap: .5rem; }
+.chat-workspace textarea { width: 100%; resize: vertical; }
+.error-state { padding: .75rem; margin: .75rem 0; border: 1px solid #b66; }
+.statusbar { border-top: 1px solid #8885; border-bottom: 0; font-size: .85rem; }
+@media (max-width: 760px) { .workspace { grid-template-columns: 1fr; } .navigation { border-right: 0; border-bottom: 1px solid #8885; } }

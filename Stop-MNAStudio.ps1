@@ -1,9 +1,12 @@
 [CmdletBinding()]
 param([int]$Port = 1234)
+
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$Data = Join-Path $Root 'data'
 $ExpectedPython = Join-Path $Root '.venv\Scripts\python.exe'
-$PidFile = Join-Path $Root 'data\web.pid'
+$PidFile = Join-Path $Data 'web.pid'
+$ControlKeyFile = Join-Path $Data 'control.key'
 $ExpectedArgs = 'uvicorn app.main:app'
 
 $listener = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -18,28 +21,61 @@ if (-not $owner -or $owner.CommandLine -notlike "*$ExpectedArgs*" -or $owner.Com
     throw "Port $Port is owned by a process that does not match MNA Studio. Refusing to stop it."
 }
 
-$parent = Get-CimInstance Win32_Process -Filter "ProcessId=$($owner.ParentProcessId)" -ErrorAction SilentlyContinue
-$parentIsProjectLauncher = $parent -and
-    ($parent.ExecutablePath -eq $ExpectedPython) -and
-    ($parent.CommandLine -like "*$ExpectedArgs*") -and
-    ($parent.CommandLine -match "--port\s+$Port")
-
-if ($parentIsProjectLauncher) {
-    $targetPid = [int]$parent.ProcessId
-    Write-Host "Stopping verified MNA Studio process tree rooted at PID $targetPid (listener PID $($owner.ProcessId))."
-    & "$env:SystemRoot\System32\taskkill.exe" /PID $targetPid /T /F | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Unable to stop verified MNA Studio process tree (PID $targetPid)." }
-} else {
-    $ownerUsesProjectPython = $owner.ExecutablePath -eq $ExpectedPython
-    if (-not $ownerUsesProjectPython) {
-        throw "The listener is not attached to the expected project Python launcher. Refusing to stop PID $($owner.ProcessId)."
-    }
-    Write-Host "Stopping verified MNA Studio listener PID $($owner.ProcessId)."
-    Stop-Process -Id $owner.ProcessId -Force
+$belongsToProject = ($owner.ExecutablePath -eq $ExpectedPython)
+$cursor = $owner
+for ($depth = 0; $depth -lt 5 -and -not $belongsToProject; $depth++) {
+    $parentId = [int]$cursor.ParentProcessId
+    if (-not $parentId) { break }
+    $cursor = Get-CimInstance Win32_Process -Filter "ProcessId=$parentId" -ErrorAction SilentlyContinue
+    if (-not $cursor) { break }
+    $belongsToProject = ($cursor.ExecutablePath -eq $ExpectedPython) -and
+        ($cursor.CommandLine -like "*$ExpectedArgs*") -and
+        ($cursor.CommandLine -match "--port\s+$Port")
+}
+if (-not $belongsToProject) {
+    throw "The listener is not attached to this repository's Python environment. Refusing to stop PID $($owner.ProcessId)."
 }
 
-Start-Sleep -Milliseconds 700
-$stillListening = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
-if ($stillListening) { throw "MNA Studio port $Port is still occupied." }
+if (-not (Test-Path -LiteralPath $ControlKeyFile)) {
+    throw "The running build has no authenticated shutdown control. No process was stopped; do not use recursive taskkill."
+}
+$ControlKey = [System.IO.File]::ReadAllText($ControlKeyFile).Trim()
+if ([string]::IsNullOrWhiteSpace($ControlKey)) { throw 'The local shutdown credential is empty. Refusing to stop the process.' }
+
+$runtimePort = 0
+$configPath = Join-Path $Data 'config.json'
+if (Test-Path $configPath) {
+    try { $runtimePort = [int]((Get-Content -Raw $configPath | ConvertFrom-Json).runtime.port) } catch { $runtimePort = 0 }
+}
+$modelBefore = if ($runtimePort -gt 0) { Get-NetTCPConnection -LocalPort $runtimePort -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1 } else { $null }
+$modelPidBefore = if ($modelBefore) { [int]$modelBefore.OwningProcess } else { 0 }
+
+$headers = @{ 'X-MNA-Control-Key' = $ControlKey }
+try {
+    $reply = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:$Port/api/v1/system/shutdown" -Headers $headers -TimeoutSec 12
+    if ($reply.status -ne 'shutting_down' -or $reply.model_runtime -ne 'left_running') {
+        throw 'The application did not confirm a model-preserving shutdown.'
+    }
+} catch {
+    $requestError = $_.Exception.Message
+}
+
+for ($i = 0; $i -lt 40; $i++) {
+    Start-Sleep -Milliseconds 250
+    $stillListening = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
+    if (-not $stillListening) { break }
+}
+if ($stillListening) {
+    throw "Graceful shutdown was not confirmed on port $Port. No force-kill fallback was used. $requestError"
+}
+
+if ($modelPidBefore -gt 0) {
+    $modelAfter = Get-NetTCPConnection -LocalPort $runtimePort -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $modelAfter -or [int]$modelAfter.OwningProcess -ne $modelPidBefore) {
+        throw "Control plane stopped, but the inference listener on port $runtimePort changed unexpectedly. Check the model runtime immediately."
+    }
+}
+
 if (Test-Path $PidFile) { Remove-Item $PidFile -Force -ErrorAction SilentlyContinue }
-Write-Host "MNA Studio stopped. Model runtime ports were not touched."
+Write-Host "MNA Studio control plane stopped safely on port $Port. No recursive process-tree termination was used."
+if ($modelPidBefore -gt 0) { Write-Host "Inference runtime on port $runtimePort remains active (PID $modelPidBefore)." }

@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = Path(os.environ.get("MNA_DATA_DIR", ROOT / "data")).expanduser().resolve()
 CONFIG_FILE = DATA_DIR / "config.json"
 KEY_FILE = DATA_DIR / "runtime.key"
+CONTROL_KEY_FILE = DATA_DIR / "control.key"
 SESSIONS_DIR = DATA_DIR / "sessions"
 LOGS_DIR = DATA_DIR / "logs"
 
@@ -31,7 +32,8 @@ def defaults() -> dict[str, Any]:
             "model_name": "local-model",
             "api_key": "",
             "port": 1235,
-            "context_size": 32768,
+            "context_size": 65536,
+            "n_predict": -1,
             "parallel": 1,
             "gpu_layers": 0,
             "gpu_layer_mode": "manual",
@@ -41,8 +43,8 @@ def defaults() -> dict[str, Any]:
             "main_gpu": 0,
             "fit": False,
             "fit_target_mib": 1024,
-            "threads": 8,
-            "threads_batch": 8,
+            "threads": 16,
+            "threads_batch": 16,
             "batch_size": 512,
             "ubatch_size": 128,
             "cpu_moe": False,
@@ -72,7 +74,7 @@ def defaults() -> dict[str, Any]:
             "extra_args": [],
         },
         "permissions": {
-            "auto_approve_read_only": True,
+            "auto_approve_read_only": False,
             "require_approval_for_write": True,
             "require_approval_for_terminal": True,
             "allow_network_tools": True,
@@ -89,6 +91,14 @@ def ensure_dirs() -> None:
         CONFIG_FILE.write_text(json.dumps(defaults(), ensure_ascii=False, indent=2), encoding="utf-8")
     if not KEY_FILE.exists():
         KEY_FILE.write_text(secrets.token_urlsafe(32), encoding="utf-8")
+    if not CONTROL_KEY_FILE.exists():
+        try:
+            descriptor = os.open(CONTROL_KEY_FILE, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        except FileExistsError:
+            pass
+        else:
+            with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+                stream.write(secrets.token_urlsafe(48))
 
 
 def load_config() -> dict[str, Any]:

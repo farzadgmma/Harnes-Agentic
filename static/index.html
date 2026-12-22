@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111318">
+  <link rel="icon" href="data:,">
   <title>MNA Studio | مبتکران نیک افزار</title>
-  <link rel="stylesheet" href="/assets/app.css">
+  <link rel="stylesheet" href="/assets/app.css?v=0.2.0-stream2-approval">
 </head>
 <body>
 <div class="shell">
@@ -70,8 +71,56 @@
         <div class="chat-panel">
           <div class="chat-head"><div><b id="chatTitle">New session</b><small id="chatSubtitle">Local agent · Approval-aware tools</small></div><span class="privacy-badge"><i></i> LOCAL SESSION</span></div>
           <div class="messages" id="messages"><div class="empty-chat"><div class="empty-orb">✳</div><h2>What are we building today?</h2><p>Ask your model to inspect a codebase, plan a change, or use a connected MCP tool.</p><div class="suggestions"><button data-prompt="Inspect the current workspace and summarize its structure.">Inspect workspace</button><button data-prompt="Explain which MCP tools are currently connected.">Review connected tools</button><button data-prompt="Help me plan a reliable local agent workflow.">Plan an agent workflow</button></div></div></div>
-          <div class="composer-wrap"><div class="composer-tools"><span class="context-pill">◈ <span id="chatModel">No model</span></span><span class="context-pill">⌘ <span id="chatToolCount">0 tools</span></span><span class="composer-hint">Enter to send · Shift + Enter for new line</span></div><form id="chatForm" class="composer"><textarea id="chatInput" rows="2" placeholder="Message your local agent…" required></textarea><button type="submit" id="sendBtn" class="send-btn">↑</button></form><div class="composer-foot">MNA Studio can make changes through tools. Review and approve each non-read-only action.</div></div>
+          <div class="composer-wrap">
+            <div class="composer-tools">
+              <span class="context-pill">◈ <span id="chatModel">No model</span></span>
+              <span class="context-pill">⌘ <span id="chatToolCount">0 tools</span></span>
+              <label class="effort-control" for="chatEffort"><span>تلاش استدلالی</span><select id="chatEffort" aria-label="سطح تلاش مدل"><option value="default">پیش‌فرض</option><option value="low">کم</option><option value="high">زیاد</option><option value="xhigh">خیلی زیاد</option><option value="off">خاموش</option></select></label><button type="button" id="safeApprovalToggle" class="safe-approval-toggle" aria-pressed="false" title="Only local, no-argument, explicitly read-only tools. Terminal and write operations always require approval.">Approve safe · OFF</button>
+              <span class="composer-hint">Enter to send · Shift + Enter for new line</span>
+            </div>
+            <form id="chatForm" class="composer"><textarea id="chatInput" dir="auto" rows="2" placeholder="پیام خود را برای Agent بنویسید…" required></textarea><button type="submit" id="sendBtn" class="send-btn" aria-label="Send message">↑</button></form>
+            <div class="composer-foot">پیام فارسی به‌صورت خودکار راست‌چین می‌شود. تأیید خودکار فقط برای ابزارهای محلیِ صرفاً خواندنی و در همین Session است؛ فرمان ترمینال و تغییر فایل همچنان نیازمند تأیید هستند.</div>
+          </div>
         </div>
+        <aside class="agent-inspector" aria-label="Live agent and runtime monitor">
+          <div class="inspector-head"><div><b>وضعیت زنده Agent</b><small>مانیتور محلی مدل و سیستم</small></div><span id="monitorStatus" class="monitor-state">در حال اتصال</span></div>
+          <section class="monitor-section monitor-runtime">
+            <h3>Runtime</h3>
+            <div class="monitor-kv"><span>مدل فعال</span><b id="monitorModel">—</b></div>
+            <div class="monitor-kv"><span>وضعیت</span><b id="monitorHealth">—</b></div>
+            <div class="monitor-kv"><span>Context</span><b id="monitorContext">—</b></div>
+            <div class="monitor-kv"><span>PID</span><b id="monitorPid">—</b></div>
+            <div class="monitor-kv"><span>مدت اجرا</span><b id="monitorUptime">—</b></div>
+          </section>
+          <section class="monitor-section">
+            <h3>پردازش درخواست</h3>
+            <div class="monitor-kv"><span id="monitorActivityLabel">وضعیت Slot</span><b id="monitorProgressText">آماده</b></div>
+            <div class="progress-track"><i id="monitorProgressBar"></i></div>
+            <small id="monitorActivityDetail">هنوز درخواستی در حال پردازش نیست.</small>
+            <div class="monitor-kv monitor-token-row"><span>توکن تولیدشده</span><b id="monitorTokens">۰</b></div>
+          </section>
+          <section class="monitor-section">
+            <h3>منابع سیستم</h3>
+            <div class="monitor-meter"><div><span>CPU کل</span><b id="monitorCpu">—</b></div><div class="meter-track"><i id="monitorCpuBar"></i></div></div>
+            <div class="monitor-meter"><div><span>RAM مصرف‌شده</span><b id="monitorRam">—</b></div><div class="meter-track"><i id="monitorRamBar"></i></div></div>
+            <div class="monitor-kv"><span>RAM آزاد</span><b id="monitorRamFree">?</b></div>
+            <div class="monitor-meter"><div><span>Swap مصرف‌شده</span><b id="monitorSwap">—</b></div><div class="meter-track"><i id="monitorSwapBar"></i></div></div>
+            <div class="monitor-kv"><span>RAM پردازش مدل</span><b id="monitorProcessRam">—</b></div>
+            <div class="monitor-kv"><span>CPU پردازش مدل</span><b id="monitorProcessCpu">—</b></div>
+            <div class="monitor-kv"><span>فضای آزاد دیسک مدل</span><b id="monitorDiskFree">—</b></div>
+          </section>
+          <section class="monitor-section">
+            <h3>سرعت آخرین اجرا</h3>
+            <div class="monitor-kv"><span>Prompt eval</span><b id="monitorPromptSpeed">—</b></div>
+            <div class="monitor-kv"><span>Generation</span><b id="monitorGenerationSpeed">—</b></div>
+          </section>
+          <section class="monitor-section">
+            <h3>GPU / شتاب‌دهنده</h3>
+            <div class="monitor-meter"><div><span>حافظه GPU اشغال‌شده</span><b id="monitorGpuMemory">—</b></div><div class="meter-track"><i id="monitorGpuMemoryBar"></i></div></div>
+            <div id="monitorGpu" class="monitor-note">در حال بررسی قابلیت‌های Backend…</div>
+          </section>
+          <div id="monitorUpdated" class="monitor-updated">به‌روزرسانی خودکار هر ۲ ثانیه</div>
+        </aside>
       </div>
     </section>
 
@@ -85,19 +134,58 @@
         <div class="content-card"><div class="card-heading"><div><h2>Runtime settings</h2><p>llama.cpp server · local inference</p></div><span class="status-tag" id="runtimeHealth">NOT LOADED</span></div>
           <div class="field"><label>LLAMA SERVER EXECUTABLE</label><input id="llamaPath" placeholder="Path to llama-server.exe"></div>
           <div class="field-grid">
-            <div class="field"><label>CONTEXT SIZE</label><input id="ctxSize" type="number" min="2048" step="1024" value="32768"></div>
+            <div class="field"><label>CONTEXT SIZE</label><input id="ctxSize" type="number" min="2048" max="262144" step="1024" value="65536"></div>
             <div class="field"><label>PARALLEL SLOTS</label><input id="parallel" type="number" min="1" max="8" value="1"></div>
-            <div class="field"><label>GPU LAYERS</label><input id="gpuLayers" type="number" min="0" value="0"></div>
-            <div class="field"><label>CPU THREADS</label><input id="threads" type="number" min="1" value="8"></div>
+            <div class="field gpu-layer-field"><label>GPU LAYER PLACEMENT</label>
+              <div class="gpu-auto-row"><label><input id="gpuFit" type="checkbox" checked> Automatic fit to available VRAM</label><span id="gpuLayersValue">Auto</span></div>
+              <input id="gpuLayers" type="range" min="0" max="1" value="0" disabled>
+              <small id="gpuLayersHelp">Select a model to estimate transformer layer count.</small>
+            </div>
+            <div class="field"><label>GPU DEVICE</label><select id="gpuDevice"><option value="">Backend default</option></select></div>
+            <div class="field"><label>CPU GENERATION THREADS</label><input id="threads" type="number" min="1" max="16" value="16"><small id="threadsHelp">Auto-detected logical-thread limit.</small></div>
+            <div class="field"><label>CPU PREFILL THREADS</label><input id="threadsBatch" type="number" min="1" max="16" value="16"><small>Used for prompt processing; cannot exceed detected logical threads.</small></div>
             <div class="field"><label>BATCH SIZE</label><input id="batchSize" type="number" min="32" value="512"></div>
             <div class="field"><label>UBATCH SIZE</label><input id="ubatchSize" type="number" min="32" value="128"></div>
+            <div class="field"><label>DEFAULT OUTPUT LIMIT (TOKENS)</label><input id="nPredict" type="number" min="-1" max="131072" step="1" value="-1"><small>-1 = Unlimited until the model context is exhausted. 0 disables generation.</small></div>
           </div>
           <div class="toggle-row"><span><b>CPU MoE</b><small>Keep MoE expert layers on CPU.</small></span><input id="cpuMoe" type="checkbox"></div>
           <div class="toggle-row"><span><b>Lazy loading</b><small>Use mmap/lazy model loading where supported.</small></span><input id="lazyMode" type="checkbox" checked></div>
-          <div class="field-grid"><div class="field"><label>MOE CACHE (MiB)</label><input id="moeCache" type="number" min="0" value="512"></div><div class="field"><label>FLASH ATTENTION</label><select id="flashAttention"><option>auto</option><option>on</option><option>off</option></select></div></div>
+          <div class="field-grid">
+            <div class="field"><label>MOE CACHE (MiB)</label><input id="moeCache" type="number" min="0" value="512"></div>
+            <div class="field"><label>FLASH ATTENTION</label><select id="flashAttention"><option>auto</option><option>on</option><option>off</option></select></div>
+            <div class="field"><label>KV CACHE · KEY (K)</label><select id="cacheTypeK"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q5_0">Q5_0</option><option value="q4_0">Q4_0</option><option value="q4_1">Q4_1</option><option value="iq4_nl">IQ4_NL</option></select></div>
+            <div class="field"><label>KV CACHE · VALUE (V)</label><select id="cacheTypeV"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q5_0">Q5_0</option><option value="q4_0">Q4_0</option><option value="q4_1">Q4_1</option><option value="iq4_nl">IQ4_NL</option></select></div>
+          </div>
+          <div class="toggle-row"><span><b>KV cache offload to GPU</b><small>Disable to keep the KV cache in system RAM. Required when the long-context cache does not fit in VRAM.</small></span><input id="kvOffload" type="checkbox" checked></div>
+          <div class="toggle-row"><span><b>Auto-fit MoE expert cache</b><small>Let llama.cpp choose its GPU expert-cache size from detected memory headroom.</small></span><input id="moeCacheFit" type="checkbox"></div>
+          <div class="runtime-profile-row"><button class="btn btn-secondary" id="apply256kPreset" type="button">Apply 256K experimental profile</button><p id="kv256Warning" class="hardware-footnote">The 256K preset uses quantized KV cache in system RAM. Check memory headroom before loading.</p></div>
           <div class="runtime-actions"><button class="btn btn-primary" id="loadModel" disabled>▶ Load selected model</button><button class="btn btn-danger-quiet" id="unloadModel">Stop runtime</button></div>
           <div class="subtle-note">Model load can take time and uses system memory. SSD-backed mmap is not the same as guaranteed GPU/SSD offload; actual placement depends on llama.cpp and the selected backend.</div>
         </div>
+      </div>
+      <div class="two-col hardware-placement-grid">
+        <div class="content-card"><div class="card-heading"><div><h2>Detected hardware</h2><p>CPU, RAM, drive and llama.cpp backend VRAM.</p></div><button class="btn btn-secondary" id="refreshHardware">Refresh</button></div>
+          <div class="hardware-grid">
+            <div><small>CPU</small><b id="hardwareCpu">—</b><span id="hardwareCpuDetail">—</span></div>
+            <div><small>System RAM</small><b id="hardwareRam">—</b><span id="hardwareRamDetail">—</span></div>
+            <div><small>GPU / VRAM</small><b id="hardwareGpu">—</b><span id="hardwareGpuDetail">—</span></div>
+            <div><small>Model storage</small><b id="hardwareDisk">—</b><span id="hardwareDiskDetail">—</span></div>
+          </div><p class="hardware-footnote" id="hardwareSource">Hardware not loaded.</p>
+        </div>
+        <div class="content-card"><div class="card-heading"><div><h2>Placement estimate</h2><p>Approximate layer count; the backend decides actual placement.</p></div></div>
+          <div class="placement-grid"><div><small>GPU layer placement</small><b id="placeGpuLayers">—</b><span id="placeGpuMemory">—</span></div>
+            <div><small>CPU / host RAM</small><b id="placeCpuRam">—</b><span id="placeCpuDetail">—</span></div>
+            <div><small>SSD-backed model</small><b id="placeStorage">—</b><span id="placeStorageDetail">—</span></div></div>
+          <p class="hardware-footnote" id="placementWarning">Select a model to estimate placement.</p>
+        </div>
+      </div>
+      <div class="content-card api-access-card"><div class="card-heading"><div><h2>Local API access</h2><p>Use this model from OpenCode or another OpenAI-compatible client.</p></div><span class="status-tag" id="apiAccessStatus">CHECKING</span></div>
+        <div class="api-meta-grid"><div><small>Base URL</small><b id="apiBaseUrl">http://127.0.0.1:1235/v1</b></div>
+          <div><small>Model ID</small><b id="apiModelId">—</b></div><div><small>Authentication</small><b id="apiAuthState">Bearer key required</b></div>
+          <div><small>Context / output</small><b id="apiLimits">—</b></div></div>
+        <div class="api-actions"><button class="btn btn-secondary" id="copyApiBase">Copy URL</button><button class="btn btn-secondary" id="copyOpenCodeConfig">Copy OpenCode config</button>
+          <button class="btn btn-secondary" id="copyOpenCodeCommand">Copy PowerShell launch command</button><button class="btn btn-quiet" id="copyApiKey">Copy API key</button></div>
+        <p class="hardware-footnote" id="apiAccessNote">The model server is independent of this browser page.</p>
       </div>
       <div class="content-card external-card"><div class="card-heading"><div><h2>Connect an existing local API</h2><p>Use LM Studio, Ollama or another OpenAI-compatible server already running on this machine.</p></div></div><div class="inline-field"><input id="externalUrl" value="http://127.0.0.1:1234/v1" placeholder="http://127.0.0.1:1234/v1"><input id="externalModel" value="local-model" placeholder="Model identifier"><input id="externalKey" type="password" placeholder="Optional API key"><button id="connectRuntime" class="btn btn-secondary">Connect endpoint</button></div></div>
     </section>
@@ -119,7 +207,7 @@
         <div class="subtle-note">Environment secrets are stored locally in the app configuration. Do not commit personal credentials or tokens to Git.</div>
       </div></div>
       <div class="content-card permission-card"><div class="card-heading"><div><h2>Execution policy</h2><p>Unknown or write-capable tools require explicit approval by default.</p></div><span class="card-icon amber">⚑</span></div><div class="permission-grid">
-        <label class="toggle-row"><span><b>Auto-approve read-only tools</b><small>Only when the server marks a tool read-only.</small></span><input id="permRead" type="checkbox" checked></label>
+        <label class="toggle-row"><span><b>Session-scoped safe auto-approval</b><small>Use the Agent workspace toggle. Only eligible local, no-argument, explicitly read-only tools; terminal and write actions still require approval.</small></span><input id="permRead" type="checkbox" disabled></label>
         <label class="toggle-row"><span><b>Require approval for writes</b><small>Do not silently run file edits or other mutations.</small></span><input id="permWrite" type="checkbox" checked disabled></label>
         <label class="toggle-row"><span><b>Require approval for terminal actions</b><small>Command execution should be reviewed.</small></span><input id="permTerminal" type="checkbox" checked disabled></label>
         <label class="toggle-row"><span><b>Allow network tools</b><small>Permit configured web/search MCP servers.</small></span><input id="permNetwork" type="checkbox" checked></label>
@@ -143,6 +231,6 @@
   </main>
 </div>
 <div class="toast-stack" id="toasts" aria-live="polite"></div>
-<script src="/assets/app.js" defer></script>
+<script src="/assets/app.js?v=0.2.1-hardware-api-rust" defer></script>
 </body>
 </html>

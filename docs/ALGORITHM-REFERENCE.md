@@ -268,16 +268,9 @@ The loop is an explicit state machine, not recursive in-memory function calls.
 
 ### Job states
 
-~~~text
-QUEUED -> RUNNING
-RUNNING -> WAITING_APPROVAL -> RUNNING
-RUNNING -> PAUSING -> PAUSED -> QUEUED/RUNNING
-RUNNING -> CANCELLING -> CANCELLED
-RUNNING -> COMPLETED
-RUNNING -> FAILED -> QUEUED (explicit retry policy)
-~~~
+مجموعه‌ی stateها، transitionهای قانونی، stateهای Step، recovery و approval binding فقط در STATE-MACHINES.md تعریف می‌شود. این مرجع الگوریتمی از همان ماشین استفاده می‌کند و state enum موازی ایجاد نمی‌کند.
 
-A browser disconnect does not cancel the job. A worker restart expires its lease and makes the job recoverable. The next worker rebuilds context from persisted state and source artifacts.
+Turn status یک projection از Job state به‌علاوه‌ی activity phase جاری است؛ activityهایی مانند prefill، generating، tool output و verification نباید به‌عنوان state پایدار Job ذخیره یا با terminal state اشتباه گرفته شوند.
 
 ### Side-effect safety and idempotency
 

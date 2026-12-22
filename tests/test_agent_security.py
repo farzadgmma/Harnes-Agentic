@@ -47,14 +47,28 @@ class FakeMCP:
         }]
 
     def tool_meta(self, name):
-        return {}
+        return {
+            "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}},
+            "annotations": {"readOnlyHint": True, "destructiveHint": False},
+        }
+
+    async def tool_security_context(self, name):
+        return {
+            "server_fingerprint": "connector-v1",
+            "schema_hash": "schema-v1",
+            "workspace_hash": "workspace-v1",
+        }
 
     async def call(self, name, arguments):
         self.calls.append((name, arguments))
         return {"content": [{"type": "text", "text": "created"}]}
 
+    async def call_approved(self, name, arguments, expected_context):
+        assert expected_context == await self.tool_security_context(name)
+        return await self.call(name, arguments)
 
-def test_non_read_only_tool_waits_for_approval(monkeypatch, tmp_path):
+
+def test_read_only_annotation_does_not_bypass_explicit_approval(monkeypatch, tmp_path):
     async def scenario():
         responses = iter([
             {"choices": [{"message": {

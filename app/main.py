@@ -1,21 +1,26 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
+import json
 import os
 import platform
 import socket
 import struct
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import psutil
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, Header, HTTPException
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .agent import agent_service
-from .config import ROOT, ensure_dirs, load_config, public_config, save_config
+from .streaming import streaming_agent_service
+from .build_info import APP_VERSION, get_build_info
+from .security import LocalOriginGuard
+from .config import CONTROL_KEY_FILE, ROOT, ensure_dirs, load_config, public_config, save_config
 from .mcp_manager import import_mcp_config, mcp_manager
 from .runtime import discover_models, read_gguf_metadata, runtime_manager
 
@@ -23,8 +28,9 @@ ensure_dirs()
 app = FastAPI(
     title="MNA Studio",
     description="Local-first Model Studio and Agent Harness by شرکت مبتکران نیک افزار",
-    version="0.2.0",
+    version=APP_VERSION,
 )
+app.add_middleware(LocalOriginGuard)
 STATIC = ROOT / "static"
 if STATIC.exists():
     app.mount("/assets", StaticFiles(directory=STATIC), name="assets")
@@ -33,6 +39,7 @@ if STATIC.exists():
 class ChatRequest(BaseModel):
     session_id: str
     message: str = Field(min_length=1, max_length=100000)
+    effort: Literal["default", "low", "high", "xhigh", "off"] = "default"
 
 
 class ModelLoadRequest(BaseModel):
@@ -72,12 +79,41 @@ class ImportRequest(BaseModel):
 
 class ApprovalRequest(BaseModel):
     approve: bool
+    trust_safe_for_session: bool = False
+
+
+class SessionApprovalModeRequest(BaseModel):
+    enabled: bool
+
+
+def _sse_response(events):
+    async def event_body():
+        try:
+            async for event in events:
+                yield "data: " + json.dumps(event, ensure_ascii=False, default=str) + "\n\n"
+        except Exception as exc:
+            error = {"type": "error", "at": 0, "payload": {"message": f"{type(exc).__name__}: {str(exc)[:500]}" }}
+            yield "data: " + json.dumps(error, ensure_ascii=False) + "\n\n"
+        yield "data: [DONE]\n\n"
+
+    return StreamingResponse(
+        event_body(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache, no-transform",
+            "X-Accel-Buffering": "no",
+            "Connection": "keep-alive",
+        },
+    )
 
 
 @app.on_event("startup")
 async def startup():
     ensure_dirs()
-    app.state.mcp_startup_task = asyncio.create_task(mcp_manager.connect_all())
+    if os.environ.get("MNA_SKIP_MCP_AUTOSTART") == "1":
+        app.state.mcp_startup_task = None
+    else:
+        app.state.mcp_startup_task = asyncio.create_task(mcp_manager.connect_all())
 
 
 @app.on_event("shutdown")
@@ -90,9 +126,50 @@ async def index():
     return FileResponse(STATIC / "index.html")
 
 
-@app.get("/api/health")
+@app.get("/api/health", include_in_schema=False)
+@app.get("/api/v1/system/health")
 async def health():
-    return {"status": "ok", "product": "MNA Studio", "version": app.version}
+    return {"status": "ok", **get_build_info()}
+
+
+@app.post("/api/v1/system/shutdown", include_in_schema=False)
+async def request_control_plane_shutdown(x_mna_control_key: str | None = Header(default=None, alias="X-MNA-Control-Key")):
+    try:
+        expected = CONTROL_KEY_FILE.read_text(encoding="utf-8").strip()
+    except OSError as exc:
+        raise HTTPException(503, "Local shutdown control is not initialized.") from exc
+    if not x_mna_control_key or not hmac.compare_digest(x_mna_control_key, expected):
+        raise HTTPException(403, "Invalid local shutdown credential.")
+    await mcp_manager.disconnect_all()
+    asyncio.get_running_loop().call_later(0.35, os._exit, 0)
+    return JSONResponse(status_code=202, content={"status": "shutting_down", "model_runtime": "left_running"})
+
+
+@app.get("/api/v1/system/info")
+async def system_build_info():
+    return {
+        **get_build_info(),
+        "python_version": platform.python_version(),
+        "platform": platform.system(),
+    }
+
+
+@app.get("/api/v1/system/diagnostics")
+async def system_diagnostics():
+    configured = load_config().get("mcp_servers", [])
+    servers = mcp_manager.server_status()
+    runtime = await runtime_manager.status()
+    return {
+        **get_build_info(),
+        "checks": {
+            "api": "ok",
+            "runtime": {"health": runtime.get("health"), "running": bool(runtime.get("running"))},
+            "mcp": {
+                "configured": len(configured),
+                "connected": sum(1 for server in servers if server.get("state") == "connected"),
+            },
+        },
+    }
 
 
 @app.get("/api/system")
@@ -112,12 +189,39 @@ async def system_info():
 
 @app.get("/api/system/resources")
 async def system_resources():
-    return runtime_manager.resources()
+    return await asyncio.to_thread(runtime_manager.resources)
 
 
 @app.get("/api/runtime/capabilities")
 async def runtime_capabilities(refresh: bool = False):
     return runtime_manager.capabilities(force=refresh)
+
+
+@app.get("/api/runtime/live")
+@app.get("/api/v1/runtime/live")
+async def runtime_live_status():
+    return await runtime_manager.live_status()
+
+
+@app.get("/api/runtime/hardware")
+async def runtime_hardware(refresh: bool = False):
+    return await asyncio.to_thread(runtime_manager.resources, force_refresh=refresh)
+
+
+@app.get("/api/runtime/access")
+async def runtime_access():
+    return await runtime_manager.api_access(reveal_key=False)
+
+
+@app.post("/api/runtime/access/reveal")
+async def reveal_runtime_api_key(body: dict[str, Any]):
+    if body.get("reveal") is not True:
+        raise HTTPException(400, "An explicit reveal=true action is required.")
+    status = await runtime_manager.status()
+    if not status.get("running") or status.get("health") != "ready":
+        raise HTTPException(409, "The local model API is not ready.")
+    payload = await runtime_manager.api_access(reveal_key=True)
+    return JSONResponse(payload, headers={"Cache-Control": "no-store, private", "Pragma": "no-cache", "X-Content-Type-Options": "nosniff"})
 
 
 @app.get("/api/config")
@@ -319,9 +423,91 @@ async def get_session(sid: str):
 @app.post("/api/chat")
 async def chat(request: ChatRequest):
     try:
-        return await agent_service.send(request.session_id, request.message)
+        live = await runtime_manager.live_status()
+        capabilities = live.get("capabilities", {})
+        supported = capabilities.get("reasoning_efforts", [])
+        if request.effort != "default" and (not capabilities.get("reasoning_effort_available") or request.effort not in supported):
+            raise HTTPException(400, f"The active model does not support reasoning effort '{request.effort}'.")
+        effective_effort = (
+            capabilities.get("reasoning_effort_default")
+            if request.effort == "default"
+            else request.effort
+        ) or "unknown-default"
+        return await agent_service.send(
+            request.session_id,
+            request.message,
+            request.effort,
+            effective_effort=effective_effort,
+        )
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(400, str(exc)) from exc
+
+
+@app.post("/api/chat/stream")
+async def chat_stream(request: ChatRequest):
+    try:
+        live = await runtime_manager.live_status()
+        capabilities = live.get("capabilities", {})
+        supported = capabilities.get("reasoning_efforts", [])
+        if request.effort != "default" and (
+            not capabilities.get("reasoning_effort_available") or request.effort not in supported
+        ):
+            raise HTTPException(400, f"The active model does not support reasoning effort '{request.effort}'.")
+        effective_effort = (
+            capabilities.get("reasoning_effort_default")
+            if request.effort == "default"
+            else request.effort
+        ) or "unknown-default"
+        return _sse_response(
+            streaming_agent_service.stream_send(
+                request.session_id,
+                request.message,
+                request.effort,
+                effective_effort=effective_effort,
+            )
+        )
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.get("/api/sessions/{sid}/approval-mode")
+async def get_session_approval_mode(sid: str):
+    try:
+        agent_service.get_session(sid)
+    except (KeyError, ValueError) as exc:
+        raise HTTPException(404, str(exc)) from exc
+    tools = sorted(streaming_agent_service.session_safe_grants.get(sid, {}))
+    return {"enabled": sid in streaming_agent_service.session_safe_grants, "tools": tools, "scope": "current-session-only"}
+
+
+@app.post("/api/sessions/{sid}/approval-mode")
+async def set_session_approval_mode(sid: str, request: SessionApprovalModeRequest):
+    try:
+        if request.enabled:
+            tools = await streaming_agent_service.enable_session_safe_tools(sid)
+        else:
+            streaming_agent_service.disable_session_safe_tools(sid)
+            tools = []
+        return {"enabled": request.enabled, "tools": tools, "count": len(tools), "scope": "current-session-only"}
+    except (KeyError, ValueError) as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.post("/api/approvals/{pid}/stream")
+async def decide_approval_stream(pid: str, request: ApprovalRequest):
+    return _sse_response(
+        streaming_agent_service.stream_decide(
+            pid,
+            request.approve,
+            trust_safe_for_session=request.trust_safe_for_session,
+        )
+    )
 
 
 @app.post("/api/approvals/{pid}")

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "mna-local/qwen-local",
+  "providers": {
+    "mna-local": {
+      "name": "MNA Studio Local",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "env": ["MNA_LOCAL_API_KEY"],
+      "settings": {
+        "baseURL": "http://127.0.0.1:1235/v1"
+      },
+      "models": {
+        "qwen-local": {
+          "name": "Qwen4-35B-A3B (Local)",
+          "modelID": "D:\\AI Model\\ai\\Qwen4-35B-A3B-abliterated\\Qwen4-35B-A3B-abliterated-UD-Q4_K_M-00001-of-00002.gguf",
+          "limit": {
+            "context": 262144,
+            "output": 262144
+          },
+          "capabilities": {
+            "input": ["text"],
+            "output": ["text"]
+          }
+        }
+      }
+    }
+  }
+}

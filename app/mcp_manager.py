@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 from dataclasses import dataclass, field
@@ -10,6 +12,11 @@ from pathlib import Path
 from typing import Any
 
 from .config import ROOT, load_config, save_config
+
+
+def _stable_hash(value: Any) -> str:
+    payload = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 @dataclass
@@ -24,6 +31,8 @@ class MCPProcess:
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     stderr_task: asyncio.Task | None = None
     stderr_tail: list[str] = field(default_factory=list)
+    server_info: dict[str, Any] = field(default_factory=dict)
+    connected_config_hash: str | None = None
 
     async def _read_message(self, timeout: float = 120.0) -> dict[str, Any]:
         if not self.process or not self.process.stdout:
@@ -117,8 +126,9 @@ class MCPProcess:
             result = await self._request("initialize", {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {},
-                "clientInfo": {"name": "MNA Studio", "version": "0.1.0"},
+                "clientInfo": {"name": "MNA Studio", "version": "0.2.0"},
             })
+            self.server_info = result.get("serverInfo") or {}
             if self.process and self.process.stdin:
                 self.process.stdin.write((json.dumps({
                     "jsonrpc": "2.0", "method": "notifications/initialized", "params": {},
@@ -126,6 +136,7 @@ class MCPProcess:
                 await self.process.stdin.drain()
             tool_result = await self._request("tools/list", {})
             self.tools = tool_result.get("tools", [])
+            self.connected_config_hash = _stable_hash(self.config)
             self.state = "connected"
             self.error = None
             return {
@@ -153,6 +164,8 @@ class MCPProcess:
                 await self.process.wait()
         self.process = None
         self.tools = []
+        self.server_info = {}
+        self.connected_config_hash = None
         if not keep_error:
             self.state = "disconnected"
             self.error = None
@@ -252,6 +265,112 @@ class MCPManager:
         server_name, tool_name = full_name.split("__", 1)
         server = self.servers.get(server_name)
         return next((item for item in server.tools if item.get("name") == tool_name), {}) if server else {}
+
+    @staticmethod
+    def _session_safe_candidate(server_name: str, server: MCPProcess, tool: dict[str, Any]) -> bool:
+        """Conservative opt-in classifier for session-scoped auto-approval.
+
+        MCP annotations are hints, not security boundaries. This deliberately accepts
+        only local, no-argument, explicitly read-only tools and rejects operational
+        verbs even when a server incorrectly marks them as read-only.
+        """
+        if server.state != "connected":
+            return False
+        if str(server.config.get("category", "local")).lower() != "local":
+            return False
+
+        annotations = tool.get("annotations") or {}
+        if annotations.get("readOnlyHint") is not True:
+            return False
+        if annotations.get("destructiveHint") is True or annotations.get("openWorldHint") is True:
+            return False
+
+        tool_name = str(tool.get("name") or "")
+        description = str(tool.get("description") or "")
+        identity = f"{server_name} {tool_name}".lower()
+        forbidden_name = re.compile(
+            r"(?:^|[^a-z])(?:run|exec|execute|command|shell|terminal|write|edit|delete|remove|"
+            r"create|update|install|uninstall|download|upload|send|deploy|kill|restart|shutdown|"
+            r"format|patch|modify|move|copy|rename|service|registry)(?:$|[^a-z])",
+            re.IGNORECASE,
+        )
+        forbidden_description = re.compile(
+            r"\b(?:write|edit|delete|remove|create|update|install|uninstall|download|upload|"
+            r"send|deploy|kill|restart|shutdown|format|patch|modify|move|copy|rename|execute|"
+            r"launch|terminate)\b",
+            re.IGNORECASE,
+        )
+        if forbidden_name.search(identity) or forbidden_description.search(description):
+            return False
+
+        schema = tool.get("inputSchema") or {}
+        properties = schema.get("properties") or {}
+        required = schema.get("required") or []
+        # No arguments means the model cannot redirect a supposedly read-only tool
+        # to arbitrary paths, hosts, commands, or resources.
+        if properties or required:
+            return False
+        return True
+
+    def is_session_safe_tool(self, full_name: str) -> bool:
+        if "__" not in full_name:
+            return False
+        server_name, tool_name = full_name.split("__", 1)
+        server = self.servers.get(server_name)
+        if not server:
+            return False
+        tool = next((item for item in server.tools if item.get("name") == tool_name), None)
+        return bool(tool and self._session_safe_candidate(server_name, server, tool))
+
+    async def session_safe_tool_catalog(self) -> dict[str, dict[str, str]]:
+        """Snapshot currently connected safe tools with server/schema/workspace bindings."""
+        grants: dict[str, dict[str, str]] = {}
+        for server_name, server in list(self.servers.items()):
+            for tool in list(server.tools):
+                full_name = f"{server_name}__{tool.get('name', '')}"
+                if not self._session_safe_candidate(server_name, server, tool):
+                    continue
+                try:
+                    context = await self.tool_security_context(full_name)
+                    refreshed = self.tool_meta(full_name)
+                    if self._session_safe_candidate(server_name, server, refreshed):
+                        grants[full_name] = context
+                except (RuntimeError, ValueError, KeyError):
+                    continue
+        return grants
+
+    async def tool_security_context(self, full_name: str) -> dict[str, str]:
+        if "__" not in full_name:
+            raise ValueError("Invalid MCP tool identifier")
+        server_name, tool_name = full_name.split("__", 1)
+        server = self.servers.get(server_name)
+        if not server or server.state != "connected" or not server.process or server.process.returncode is not None:
+            raise RuntimeError("The MCP server is not connected; a new tool proposal is required.")
+        configured = next((item for item in self._configured() if item.get("name") == server_name), None)
+        if configured is None or _stable_hash(configured) != server.connected_config_hash:
+            raise RuntimeError("The MCP server configuration changed after connection; reconnect before approving tools.")
+        tool_result = await server._request("tools/list", {})
+        server.tools = tool_result.get("tools", [])
+        tool = next((item for item in server.tools if item.get("name") == tool_name), None)
+        if tool is None:
+            raise RuntimeError("The MCP tool is no longer advertised by the connected server.")
+        workspace = Path(load_config().get("workspace", str(ROOT / "workspace"))).expanduser().resolve()
+        identity = {"config": configured, "server_info": server.server_info, "server_name": server_name}
+        return {
+            "server_fingerprint": _stable_hash(identity),
+            "schema_hash": _stable_hash({"name": tool_name, "inputSchema": tool.get("inputSchema") or {}}),
+            "workspace_hash": _stable_hash(os.path.normcase(str(workspace))),
+        }
+
+    async def call_approved(self, full_name: str, arguments: dict[str, Any], expected_context: dict[str, str]):
+        current_context = await self.tool_security_context(full_name)
+        if any(current_context.get(key) != expected_context.get(key) for key in ("server_fingerprint", "schema_hash", "workspace_hash")):
+            raise RuntimeError("Approval context changed immediately before execution; tool was not called.")
+        server_name, tool_name = full_name.split("__", 1)
+        server = self.servers[server_name]
+        if not server.process or server.process.returncode is not None or server.state != "connected":
+            raise RuntimeError("The approved MCP process disconnected; tool was not retried or reconnected.")
+        return await server._request("tools/call", {"name": tool_name, "arguments": arguments})
 
     def save_server(self, value: dict[str, Any]):
         cfg = load_config()

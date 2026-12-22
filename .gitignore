@@ -12,3 +12,10 @@ node_modules/
 dist/
 
 workspace/
+**/target/
+**/node_modules/
+**/dist/
+
+desktop/src-tauri/gen/schemas/
+desktop/tsconfig.tsbuildinfo
+docs.zip

@@ -15,6 +15,21 @@ MNA Studio is a Local AI Engineering Platform by شرکت مبتکران نیک 
 - Observability, diagnostics, backup and extension platform.
 - Optional future remote worker hosts and team administration.
 
+## Canonical delivery order
+
+The only authoritative release sequence is DELIVERY-MILESTONES.md, with detailed exit criteria in delivery/MILESTONES.md. The legacy roadmap phase numbers map as follows:
+
+| Legacy roadmap phase | Canonical milestone | Rule |
+|---|---|---|
+| Phase 0 — Architecture and correctness | M0 and M1 | Baseline/governance first, then secure local core |
+| Phase 1 — Studio-grade model lifecycle | M3 | Full Model Studio follows the usable Alpha harness |
+| Phase 2 — Durable Agent Core | M2 | Durable job/event core is required for Live Agent Alpha |
+| Phase 3 — Context and Knowledge Engine | M4 | Integrated Context Fabric after durable execution |
+| Phase 4 — OpenCode-class Agent Workbench | M2 and M5 | minimal selector/stream/tool trace in M2; full Workbench in M5 |
+| Phase 5 — Enterprise platform layer | M6 | packaging, lifecycle, governance and extended connectors |
+
+The model/runtime selector, capability-based Effort control, streaming and minimal coding tool pack are M2 deliverables; they must not be deferred until the full M5 UI. See DELIVERY-MILESTONES.md for exact scope.
+
 ## Current baseline (2026-12-19)
 
 ### Verified
@@ -30,7 +45,7 @@ MNA Studio is a Local AI Engineering Platform by شرکت مبتکران نیک 
 - Durable job state transition contract.
 - SQLite WAL database schema v1 and migrations bootstrap helper.
 - Platform adapter contracts for runtimes and tools.
-- 12 automated tests pass; compileall passes.
+- Historical baseline on 2026-12-19: 12 automated tests passed and compileall passed. This is not a current post-change test result; rerun evidence is recorded per implementation task.
 
 ### Not yet implemented end-to-end
 - SQLite-backed repositories for all current JSON session/config data.
@@ -45,7 +60,7 @@ MNA Studio is a Local AI Engineering Platform by شرکت مبتکران نیک 
 - React/TypeScript component architecture, accessible design system and UI E2E.
 - Sandboxed execution, role-scoped permission management and signed installers.
 
-## Phase 0 — Architecture and correctness
+## Phase 0 — Architecture and correctness (maps to M0–M1)
 
 **Status: In progress**
 
@@ -63,7 +78,7 @@ MNA Studio is a Local AI Engineering Platform by شرکت مبتکران نیک 
 
 **Definition of Done:** no new API writes data without a transaction boundary; schema upgrades are tested; runtime options are capability-checked; every displayed resource number has a source and confidence label.
 
-## Phase 1 — Studio-grade model lifecycle
+## Phase 1 — Studio-grade model lifecycle (maps to M3)
 
 **Status: Foundation started**
 
@@ -83,7 +98,7 @@ MNA Studio is a Local AI Engineering Platform by شرکت مبتکران نیک 
 
 **Definition of Done:** select model → inspect metadata → configure → estimate → load → show accepted/effective config → monitor → unload; all behavior is tested on at least two runtime adapters.
 
-## Phase 2 — Durable Agent Core
+## Phase 2 — Durable Agent Core (pulled forward to M2)
 
 **Status: Design and state primitives started**
 
@@ -101,7 +116,7 @@ MNA Studio is a Local AI Engineering Platform by شرکت مبتکران نیک 
 
 **Definition of Done:** run an agent task, close the browser, restart the web process, reconnect by job ID, and continue without losing completed actions or replaying uncertain side effects.
 
-## Phase 3 — Context and Knowledge Engine
+## Phase 3 — Context and Knowledge Engine (maps to M4)
 
 **Status: budget primitive started**
 
@@ -121,7 +136,7 @@ MNA Studio is a Local AI Engineering Platform by شرکت مبتکران نیک 
 
 **Definition of Done:** repeated multi-hour project sessions on an 8K model never intentionally exceed the prompt budget; compacted work remains auditable; critical constraints, pending approvals, active goal, paths and next steps survive compaction tests.
 
-## Phase 4 — OpenCode-class Agent Workbench
+## Phase 4 — OpenCode-class Agent Workbench (M2 thin slice; full scope M5)
 
 - [ ] Project-centric session model and instructions.
 - [ ] Plan/task tree and live progress timeline.
@@ -136,7 +151,7 @@ MNA Studio is a Local AI Engineering Platform by شرکت مبتکران نیک 
 
 **Definition of Done:** the user can assign a repository task, observe planning and tool actions, approve risky actions, inspect diffs, pause/resume, and recover after app restart.
 
-## Phase 5 — Enterprise platform layer
+## Phase 5 — Enterprise platform layer (maps to M6)
 
 - [ ] Extension SDK and versioned manifest schema.
 - [ ] Plugin install/upgrade/rollback lifecycle.

@@ -195,15 +195,17 @@ The canonical transcript stays intact. Compaction is a derived projection and is
 
 ### 6.6 Durable Job Runtime
 
-A task is a durable entity independent from the browser tab:
-- queued → running → waiting_approval / pausing / paused → running → completed / failed / cancelled;
-- stores plan, progress, active step, event sequence, tool receipts, checkpoint and lease;
-- heartbeats while executing;
-- resumes from saved state after app/worker restart;
-- requires idempotency keys for operations that may be retried;
-- never repeats a non-idempotent tool call if its completion status is unknown; reconcile first.
+A task is a durable entity independent from the browser tab. The canonical persisted lifecycle, legal transitions, step states, recovery rules and approval binding are defined only in STATE-MACHINES.md.
 
-Long-running work is not implemented as one HTTP request held open for hours. UI subscribes to a durable job event stream (SSE or WebSocket) and can reconnect by job ID.
+Architecture responsibilities:
+- claim a job with a single valid worker lease;
+- persist every state transition and its event atomically;
+- heartbeat and reconcile expired leases;
+- checkpoint only after a completed, verified bounded step;
+- enforce idempotency and reconcile uncertain external side effects before retry;
+- let the browser reconnect to the same job without creating a second execution.
+
+The browser transport and route contract are defined in API-CONTRACT.md. SSE is the initial local transport; a second transport requires an ADR and must preserve identical sequence/replay semantics.
 
 ## 7. Context engineering for small-context models
 
@@ -319,7 +321,7 @@ Every entity has stable UUID, created/updated timestamps, schema version and own
 - /api/v1/extensions/* — plugin lifecycle and compatibility
 - /api/v1/observability/* — traces, metrics, logs and diagnostic bundles
 
-The existing /api/* endpoints remain compatibility routes during migration; new UI code uses /api/v1/*.
+The route inventory, typed error envelope, SSE routes, schemas and legacy mapping are canonical in API-CONTRACT.md. Existing /api/* endpoints may remain temporary compatibility routes during migration; all new UI code uses /api/v1/*.
 
 ## 11. Storage and migrations
 
@@ -356,7 +358,8 @@ Extensions are disabled by default until policy grants required capabilities. A 
 - Execute project tools in a workspace-scoped sandbox where available. Desktop Commander and raw PowerShell are not automatically sandboxed.
 - Limit tool time, output bytes, process trees and concurrent executions.
 - Store tool-call idempotency and execution receipts.
-- Approval is bound to exact arguments and expires on argument changes.
+- MCP server annotations are untrusted hints and never sufficient authorization by themselves; auto-approval requires an owner-pinned server/tool/schema-hash allowlist and bounded scope.
+- Approval is bound to exact canonical arguments and scope; any argument/schema/scope change invalidates it.
 - redact API keys and MCP environment secrets in every outward path.
 - Audit policy changes, approval decisions, extension installs and model runtime lifecycle.
 
@@ -377,46 +380,19 @@ Extensions are disabled by default until policy grants required capabilities. A 
 
 ## 15. Delivery phases
 
-### Phase 0 — Architecture and correctness
-- freeze domain boundaries and ADRs;
-- repair runtime settings and capability discovery;
-- add API versioning and typed error model;
-- add architecture tests and compatibility routes.
+The canonical release order and exit gates are DELIVERY-MILESTONES.md and delivery/MILESTONES.md. This architecture document does not define a competing phase order.
 
-### Phase 1 — Studio-grade model lifecycle
-- model catalog metadata and per-model profiles;
-- capability-driven load form;
-- resource planner with explicit estimate confidence;
-- GPU layers, split/device, CPU MoE, KV cache, context, batch and storage mode;
-- actual load configuration, logs and runtime resource telemetry.
+| Milestone | Architectural emphasis |
+|---|---|
+| M0 | Baseline, reversible data operations, documentation governance and CI |
+| M1 | Secure local core, API/source alignment, MCP policy and runtime preservation |
+| M2 | Durable Agent core, event log/SSE, streaming, session model/runtime selection and minimal engineering tools |
+| M3 | Model catalog, runtime adapters, loader, resource planner, local inference API and telemetry |
+| M4 | Context Fabric, retrieval, provenance, memory and compaction |
+| M5 | Full Agent Workbench, subagents and Blender vertical slice |
+| M6 | One-command distribution, recovery/update lifecycle and extended creative connectors |
 
-### Phase 2 — Durable agent core
-- SQLite schema and migrations;
-- append-only messages/events and job state machine;
-- worker leases, heartbeats, pause/resume/cancel/recovery;
-- tool execution receipts and persistent approvals;
-- streaming events to UI.
-
-### Phase 3 — Context and knowledge
-- tokenizer adapters and budget service;
-- hierarchical summaries and compact chain;
-- pinned context and project memory;
-- artifact/file retrieval with provenance;
-- tool-result summarization and compaction tests for 8K/16K/32K contexts.
-
-### Phase 4 — OpenCode-class workbench
-- project explorer, diffs, terminal/process UI;
-- plans and task tree;
-- subagents with scoped permissions and budgets;
-- multiple jobs and sessions;
-- robust streaming and trace visualizer.
-
-### Phase 5 — Enterprise platform layer
-- plugin SDK and marketplace/catalog;
-- multi-runtime and multi-host worker routing;
-- backup/restore and admin diagnostics;
-- signed installers, upgrade and rollback;
-- optional remote/team deployment, auth and role-based policy.
+The mapping from earlier roadmap phase numbers to canonical milestones is maintained in DELIVERY-MILESTONES.md; do not infer delivery order from the order of domains in this architecture document.
 
 ## 16. Current implementation boundary
 
